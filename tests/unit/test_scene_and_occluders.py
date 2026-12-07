@@ -268,3 +268,66 @@ def test_one_frame_has_one_sun() -> None:
         CastShadows(depth_provider=provider, casters=("person", "cloud"))
     with pytest.raises(ValueError, match="casters"):
         CastShadows(depth_provider=provider, casters=())
+
+
+def test_what_stands_on_shadowed_ground_is_in_the_shadow() -> None:
+    """A car where a tree's shadow lies is in it: the shadow is a volume of
+    unlit air over the dark patch. Left on the ground alone, the car is a
+    sunlit cut-out with a rim of sunlit road, the rim being where the depth
+    map's blob of a car is wider than the car. The sky stands on nothing,
+    and a wall is in the shadow only as high as a few metres."""
+    from surmentations.scene.shadows import on_what_stands
+
+    height, width, focal = 120, 80, 100.0
+    depth = np.full((height, width), 10.0, dtype=np.float32)
+    ground = np.ones((height, width), dtype=np.float32)
+    shadow = np.ones((height, width), dtype=np.float32)
+    # A car: 12 rows of no ground at the road's distance, which is 1.2 m.
+    ground[60:72, 30:50] = 0.0
+    # A wall: no ground from row 40 up to the top, 4 m and more over its foot.
+    ground[:40, 60:] = 0.0
+    lain = on_what_stands(shadow, ground, depth, focal)
+    assert lain[60:72, 30:50].min() == pytest.approx(1.0)
+    assert lain[38, 70] == pytest.approx(1.0) and lain[25, 70] > 0.9  # 0.2 m and 1.5 m up
+    assert lain[2, 70] == pytest.approx(0.0)  # 3.8 m up
+    assert 0.0 < lain[12, 70] < 1.0  # 2.8 m up: between the two
+    # Sky over the same ground, at the ground's own distance as a depth
+    # network may put it: none of it, nor the soft edge of the sky found.
+    sky = np.zeros((height, width), dtype=np.float32)
+    sky[:35, 60:] = 1.0
+    assert on_what_stands(shadow, ground, depth, focal, sky)[:40, 60:].max() == 0.0
+    # And a thing well nearer than the ground under it in the picture is
+    # not standing on that ground.
+    # (Its rim aside: see the seam, below.)
+    depth[60:72, 30:50] = 5.0
+    assert on_what_stands(shadow, ground, depth, focal)[63:69, 33:47].max() == 0.0
+    # A shadow that is not at its foot is not on it.
+    shadow[72:, :] = 0.0
+    depth[60:72, 30:50] = 10.0
+    assert on_what_stands(shadow, ground, depth, focal)[60:70, 33:47].max() == 0.0
+
+
+def test_the_depth_maps_edge_inside_a_shadow_is_not_left_lit() -> None:
+    """Between a tree in a shadow and the shadowed ground seen past it, the
+    depth map has a few pixels that are neither: not level, and not at the
+    tree's distance. Left lit they are a bright line round the tree. A gap
+    that narrow is closed; a wide one is something lit; and one of sky is
+    sky."""
+    from surmentations.scene.shadows import on_what_stands
+
+    height, width, focal = 120, 120, 100.0
+    depth = np.full((height, width), 10.0, dtype=np.float32)
+    ground = np.ones((height, width), dtype=np.float32)
+    shadow = np.ones((height, width), dtype=np.float32)
+    # Three columns of edge: not ground, and at no distance anything stands at.
+    ground[20:100, 40:43] = 0.0
+    depth[20:100, 40:43] = 6.0
+    # And twenty columns of something nearer, which is a thing in the sun.
+    ground[20:100, 70:90] = 0.0
+    depth[20:100, 70:90] = 6.0
+    lain = on_what_stands(shadow, ground, depth, focal)
+    assert lain[30:90, 40:43].min() == pytest.approx(1.0)
+    assert lain[30:90, 75:85].max() == 0.0
+    sky = np.zeros((height, width), dtype=np.float32)
+    sky[20:100, 40:43] = 1.0
+    assert on_what_stands(shadow, ground, depth, focal, sky)[30:90, 40:43].max() == 0.0

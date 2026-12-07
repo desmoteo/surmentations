@@ -29,6 +29,16 @@ term already recovered from the depth map for snow accumulation is exactly the
 right quantity, so it is reused — the two effects ask the same geometric
 question and only differ in what they do with the answer.
 
+**And on what stands on them.** A car parked where a tree's shadow lies is
+in the shadow too: the shadow is a volume of unlit air over the dark patch,
+and what stands in the patch stands in it. Left out, every vehicle in a
+shadow is a sunlit cut-out with a rim of sunlit road round it, the rim
+being where the depth map's edge gives the road no direction to face. So a
+thing that stands on shadowed ground, at its foot's distance and within a
+few metres over it, takes its ground's shadow, column by column
+(:func:`on_what_stands`): exact for a shadow much larger than the thing,
+and a fair account of one that climbs a wall.
+
 Penumbra: the sun is a disc of about half a degree, not a point, so a shadow
 edge is not sharp. Its softness grows with the distance between the occluder
 and the surface — a shadow at someone's feet is crisp, the same shadow's head
@@ -47,17 +57,152 @@ from albumentations.core.pydantic import check_range_bounds, nondecreasing
 from albumentations.core.transforms_interface import BaseTransformInitSchema
 from pydantic import AfterValidator, Field
 
-from surmentations.base import CameraTransform, require_depth_provider, scene_of
+from surmentations.base import CameraTransform, first_frame, require_depth_provider, scene_of
 from surmentations.depth.normals import upward_facing
 from surmentations.depth.provider import SharedDepthProvider
 from surmentations.diagnostics import record_draw
 from surmentations.utils.filters import wide_blur
 from surmentations.utils.photometry import from_linear_unit, to_linear_unit
+from surmentations.utils.sky import sky_weight
 
 # Relative spectrum of skylight against direct sun, normalised on green. What
 # survives in shadow is the sky, so a daylight shadow is bluer than its
 # surroundings — a shadow rendered as neutral grey is missing this.
 _SKYLIGHT_RATIO = np.array([0.82, 0.94, 1.18], dtype=np.float32)
+
+
+# What stands on shadowed ground is in the shadow up to the first of these
+# heights over its foot, in metres, and out of it from the second; and it
+# stands there if it is no further from its foot, as a share of the foot's
+# distance, than this.
+_STANDING_REACH_M = (2.0, 3.5)
+_STANDING_DEPTH_SHARE = 0.15
+# What lies within this share of the sky's own distance is sky.
+_SKY_DEPTH_SHARE = 0.01
+# And it is all read on a frame no larger than this on its longer side.
+_STANDING_WORK_PX = 512
+# A gap in the shadow is the depth map's edge, and closed, up to this share
+# of the frame's diagonal across.
+_SEAM_SHARE = 0.012
+# A surface is ground to stand on from this much of the upward-facing term.
+_STANDING_GROUND = 0.5
+
+
+def on_what_stands(
+    shadow: np.ndarray,
+    ground: np.ndarray,
+    depth_m: np.ndarray,
+    focal_px: float,
+    sky: np.ndarray | None = None,
+) -> np.ndarray:
+    """``shadow`` carried from the ground onto the things that stand on it.
+
+    ``shadow`` is the shadow as it lies on the frame, 0 to 1, ``ground`` how
+    far each pixel is a surface that takes one, and ``depth_m`` the scene's
+    distances. Each pixel that is not ground looks down its column for the
+    first that is: its foot. Where it is about as far away as its foot and
+    no more than a few metres over it (rows times distance over focal
+    length), it takes the shadow its foot has, all of it: a depth map
+    draws a car as a blob a little wider than the car, and the road in
+    that margin faces nowhere. ``sky`` says how far each pixel is sky
+    (:func:`~surmentations.utils.sky.sky_weight`), which a depth map puts
+    at any distance it likes, the roofs' under it among them, and which
+    stands on nothing. Returns the shadow on the ground and on what stands
+    on it, ``(H, W)`` in 0 to 1.
+    """
+    height, width = shadow.shape
+    if max(height, width) > _STANDING_WORK_PX:
+        # A depth map holds no more than the network's five hundred pixels
+        # of detail, and what stands where is read from it: on a larger
+        # frame it is read at that size and the answer enlarged.
+        scale = _STANDING_WORK_PX / max(height, width)
+        size = (max(1, round(width * scale)), max(1, round(height * scale)))
+
+        def small(plane: np.ndarray) -> np.ndarray:
+            """A plane at the working size."""
+            reduced: np.ndarray = cv2.resize(plane, size, interpolation=cv2.INTER_AREA)
+            return reduced
+
+        carried, seams = _carried(
+            small(shadow),
+            small(ground),
+            small(depth_m),
+            focal_px * scale,
+            None if sky is None else small(sky),
+        )
+        carried = cv2.resize(carried, (width, height), interpolation=cv2.INTER_LINEAR)
+        seams = cv2.resize(seams, (width, height), interpolation=cv2.INTER_LINEAR)
+    else:
+        carried, seams = _carried(shadow, ground, depth_m, focal_px, sky)
+    lain = np.maximum(shadow * ground, carried)
+    lain += seams
+    seamless: np.ndarray = np.clip(lain, 0.0, 1.0).astype(np.float32)
+    return seamless
+
+
+def _carried(
+    shadow: np.ndarray,
+    ground: np.ndarray,
+    depth_m: np.ndarray,
+    focal_px: float,
+    sky: np.ndarray | None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """The shadow each standing pixel takes from its foot, and what closes the seams.
+
+    Two planes, 0 for the pixels they do not concern: the first is the
+    shadow carried up from the ground, the second what has to be added to
+    the shadow on ground and standing things together to close the gaps in
+    it that are the depth map's edges.
+    """
+    height, width = shadow.shape
+    rows = np.arange(height, dtype=np.int32)[:, None]
+    columns = np.arange(width)[None, :]
+    is_ground = ground > _STANDING_GROUND
+    foot = np.minimum.accumulate(np.where(is_ground, rows, height)[::-1], axis=0)[::-1]
+    # A thing cut off by the frame's lower edge has its foot below it: the
+    # edge stands in for the foot, and the thing takes the shadow there.
+    foot = np.minimum(foot, height - 1)
+    foot_depth = depth_m[foot, columns]
+    over_m = (foot - rows) * foot_depth / max(focal_px, 1e-6)
+    low, high = _STANDING_REACH_M
+    within = np.clip((high - over_m) / (high - low), 0.0, 1.0)
+    stands = np.abs(depth_m - foot_depth) <= _STANDING_DEPTH_SHARE * foot_depth
+    open_air = None if sky is None else _open_air(sky, depth_m)
+    if open_air is not None:
+        stands &= ~open_air
+    # The whole of its foot's shadow: the foot is ground, and how nearly
+    # level the depth map makes it there is the edge of a blob, not a slope.
+    carried: np.ndarray = (shadow[foot, columns] * within * stands).astype(np.float32)
+    # The seam between the two. Where a thing in the shadow is seen against
+    # ground in the shadow, the depth map's edge between them is a few
+    # pixels that are neither: not level, so not ground, and not at the
+    # thing's distance, so not standing. Left lit, they are a bright line
+    # drawn round every shadowed tree and post. A gap in the shadow
+    # narrower than the edge is closed; a gap of sky is sky and stays.
+    lain = np.maximum(shadow * ground, carried)
+    reach = max(5, round(_SEAM_SHARE * float(np.hypot(height, width))) | 1)
+    closed = cv2.morphologyEx(
+        lain, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (reach, reach))
+    )
+    seams: np.ndarray = np.maximum(closed - lain, 0.0).astype(np.float32)
+    if open_air is not None:
+        seams[open_air] = 0.0
+    return carried, seams
+
+
+def _open_air(sky: np.ndarray, depth_m: np.ndarray) -> np.ndarray:
+    """Which pixels are sky: those found to be, and what lies at the sky's own distance.
+
+    The sky stands on nothing, wherever the depth map puts it. It puts all
+    of it at one distance, so what is at that distance beside the sky found
+    is the sky's edge, which the finding leaves soft.
+    """
+    found = sky >= 0.5
+    if not found.any():
+        return found
+    level = float(np.median(depth_m[found]))
+    open_air: np.ndarray = found | (np.abs(depth_m - level) <= _SKY_DEPTH_SHARE * level)
+    return open_air
 
 
 #: What casts the shadows. A fixed camera's false alarms come from all three.
@@ -212,7 +357,7 @@ def _draw_cast_shape(
 
 
 class CastShadows(CameraTransform):
-    """Hard-edged cast shadows on upward-facing surfaces.
+    """Hard-edged cast shadows on upward-facing surfaces and on what stands on them.
 
     With a provider that knows how the camera is mounted
     (:mod:`surmentations.perception.geometry`), which surfaces face up is
@@ -380,12 +525,25 @@ class CastShadows(CameraTransform):
         horizontal_fov, camera_pitch = self.depth_provider.settle_view(
             scene, self.horizontal_fov_deg, self.camera_pitch_deg
         )
+        # Asked for once: the sky is found on the same map the distances are.
+        relative_depth = self.depth_provider.get_depth(scene)
+        depth_m = self.depth_provider.to_metric(relative_depth)
         surface = upward_facing(
-            self.depth_provider.get_metric_depth(scene),
-            horizontal_fov_deg=horizontal_fov,
-            camera_pitch_deg=camera_pitch,
+            depth_m, horizontal_fov_deg=horizontal_fov, camera_pitch_deg=camera_pitch
         )
-        occlusion = np.clip(shapes, 0.0, 1.0) * surface**self.surface_sharpness
+        # On the ground, and on what stands on it; never on the sky.
+        sky = sky_weight(
+            to_linear_unit(first_frame(scene))[0],
+            relative_depth,
+            self.depth_provider.get_labels(scene),
+        )
+        occlusion = on_what_stands(
+            np.clip(shapes, 0.0, 1.0),
+            surface**self.surface_sharpness,
+            depth_m,
+            (width / 2.0) / math.tan(math.radians(horizontal_fov) / 2.0),
+            sky,
+        )
 
         record_draw(
             sun_azimuth_deg=sun_azimuth,

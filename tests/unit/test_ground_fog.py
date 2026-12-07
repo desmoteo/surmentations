@@ -154,3 +154,25 @@ def test_fog_veils_towards_the_airlight_and_never_past_it() -> None:
     contrast_before = float(image[20:60].std())
     assert float(out[20:60].std()) < 0.5 * contrast_before
     assert out.max() <= 255.0 and out.min() >= 0.0
+
+
+def test_a_drawn_tilt_is_levelled_until_its_horizon_is_under_the_sky() -> None:
+    """Every ray under the horizon runs into the layer for ever. A tilt
+    drawn steeper than the photograph's puts the horizon part of the way up
+    the sky, and the sky under it fills in solid to a ruled line. The
+    lowest sky in the frame is as high as a horizon can be; a tilt that
+    already has it lower is left alone, and so is a frame with no sky."""
+    from surmentations.atmosphere.ground_fog import pitch_under_the_sky
+
+    height, width, focal = 200, 300, 250.0
+    sky = np.zeros((height, width), dtype=np.float32)
+    sky[:80] = 1.0  # sky down to row 79
+    steep = math.radians(20.0)  # horizon at row 99.5 - 250 tan 20 = 8.5: far up the sky
+    levelled = pitch_under_the_sky(steep, sky, focal)
+    assert (height - 1) / 2.0 - focal * math.tan(levelled) == pytest.approx(79.0)
+    shallow = math.radians(2.0)  # horizon at row 90.8, under the sky already
+    assert pitch_under_the_sky(shallow, sky, focal) == shallow
+    assert pitch_under_the_sky(steep, np.zeros_like(sky), focal) == steep
+    # A few stray pixels of sky low in the frame are not a horizon.
+    sky[150, :3] = 1.0
+    assert pitch_under_the_sky(steep, sky, focal) == pytest.approx(levelled)

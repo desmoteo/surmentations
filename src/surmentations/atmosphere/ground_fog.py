@@ -40,7 +40,11 @@ Straight up that is very little. Towards the horizon it grows without
 limit, so the fog closes the horizon in a white band and thins upwards
 into clear sky, which is the look of ground fog from above it. Sky pixels
 are given that value from the ray's direction alone, since their depth is
-not a distance.
+not a distance. The direction is the camera's tilt, and a tilt drawn from
+a range may put the horizon part of the way up the photograph's sky, with
+a solid band of fog ruled across the air under it: so a drawn tilt is
+levelled until the horizon lies no higher than the frame's lowest sky
+(:func:`pitch_under_the_sky`). A tilt the scene's geometry fixes is kept.
 
 **It softens what it veils.** Fog scatters mostly forwards, so what is
 seen through it is blurred as well as faded, by more the more fog is in
@@ -82,6 +86,8 @@ _WISP_RATIO, _WISP_SHARE = 4.0, 0.35
 # The most optical depth a ray into the sky is given: at the horizon the
 # formula has no limit, and beyond this nothing is seen anyway.
 _OPEN_SKY_CEILING = 12.0
+# A row has sky in it from this share of its width.
+_SKY_ROW_SHARE = 0.02
 
 
 def scene_points(
@@ -105,6 +111,27 @@ def scene_points(
     across = depth_m * x
     distance = depth_m * np.sqrt(1.0 + x * x + y * y)
     return distance, relative_height, across, forward
+
+
+def pitch_under_the_sky(pitch_rad: float, sky: np.ndarray, focal_px: float) -> float:
+    """``pitch_rad``, or as much less as puts the horizon no higher than the frame's lowest sky.
+
+    A tilt drawn from a range knows nothing of the frame, and a camera
+    drawn to look further down than the photograph's did has its horizon
+    part of the way up the sky. Every ray under a horizon runs into the
+    layer for ever, so the sky between the two is filled in solid to a
+    ruled line: fog with a flat top standing in the air above the land.
+    Sky is above the horizon, so the lowest row with sky across a fiftieth
+    of its width or more is as high as the horizon can be, and the camera
+    is levelled until it is no higher.
+    """
+    height = sky.shape[0]
+    with_sky = np.flatnonzero((sky > 0.5).mean(axis=1) >= _SKY_ROW_SHARE)
+    if with_sky.size == 0:
+        return pitch_rad
+    # The horizon's row is the middle row less focal * tan(pitch).
+    level = math.atan(((height - 1) / 2.0 - float(with_sky[-1])) / focal_px)
+    return min(pitch_rad, level)
 
 
 def open_sky_optical_depth(
@@ -300,7 +327,6 @@ class GroundFog(CameraTransform):
         camera = self.depth_provider.settle_camera(scene)
         if camera is not None and camera.height_m is not None:
             camera_height = camera.height_m
-        pitch = math.radians(pitch_deg)
         focal = focal_length_px(width, height, horizontal_fov)
         patchiness = self.py_random.uniform(*self.patchiness_range)
         patch_scale = self.py_random.uniform(*self.patch_scale_range_m)
@@ -314,6 +340,11 @@ class GroundFog(CameraTransform):
             linear,
         )
         depth_m = lift_sky(depth_m, sky)
+        pitch = math.radians(pitch_deg)
+        if self.depth_provider.horizon_row(scene) is None:
+            # A tilt this transform drew, not one the scene's geometry
+            # fixes: no steeper than the sky in the frame allows.
+            pitch = pitch_under_the_sky(pitch, sky, focal)
 
         distance, relative_height, across, forward = scene_points(depth_m, focal, pitch)
         beta = _KOSCHMIEDER / visibility
