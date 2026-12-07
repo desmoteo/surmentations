@@ -51,6 +51,89 @@ identifiable as surveillance footage largely by these:
     focused image, they print straight through any defocused highlight, and
     they mark out the cheap moulded asphericals these lenses use.
 
+11. **The fan a wiped dome throws.** A cloth drawn across an acrylic dome
+    leaves swaths of fine grooves, a few micrometres apart and nearly
+    parallel along each stroke. A scratch as wide as a few wavelengths
+    diffracts as a slit does, across its own length and further for longer
+    wavelengths, which is where the colour of a scratched surface in the
+    sun comes from (Werner et al. 2017); and the fine streaks a wiper or a
+    cloth leaves on glass act on a light behind them much as a grating
+    does. One groove alone spreads the light across itself to about
+    ``wavelength / width`` and colours it only weakly, since nothing of
+    its pattern but the scale goes with the wavelength. A swath of them is
+    a diffraction grating: it sends the sun's light off across the
+    grooves, each wavelength to its own angle
+    (``sin(theta) = m * wavelength / spacing``), so on the sensor the
+    source throws a ray of repeated spectra, and where the orders overlap,
+    the pale pinks and greens of a soap film.
+
+    The dome is far inside the lens's focus, so a pixel gathers the light
+    of the patch of dome it looks through, and what it has of the sun is
+    what the grooves there turn through the angle between the sun and the
+    direction it looks in. That whole angle is ``theta``: a dome faces the
+    lens wherever the lens looks through it. (A flat window has one
+    normal, and its grooves obey
+    ``spacing * (sin(theta_m) - sin(theta_i)) = m * wavelength`` about it;
+    near the sun the two agree.) Past a right angle from the sun the dome
+    is in its own shadow, and up to there the light on it falls as the
+    cosine.
+
+    One stroke differs from the next in direction, so a wiped dome throws
+    a fan of rays. The strokes lie side by side over the whole dome, so
+    the fan is an even field of light and not bright rays with dark
+    between them. In spacing they differ by a tenth or so, and so does
+    one stroke across its width, which from the second order on is half
+    an order: what varies over the fan is its colour, in patches a few
+    degrees long, each ray in its own beside the next. Grooves all of one
+    spacing would lay the colours in arcs round the sun, and a wiped
+    window in the sun shows none. The colours are what a sensor
+    makes of them and not an eye: its three filters are narrower and its
+    red ends at the infrared-cut filter, which still tells the fourth
+    and fifth orders apart where an eye's wider channels have added them
+    up to a pale tint
+    (:func:`~surmentations.utils.spectral.sensor_rgb`). It needs no sun
+    in the picture: light from well outside the field of view is turned
+    into it, and a frame can be covered by the fan of a sun that is
+    nowhere in it.
+
+12. **Dust on the dome, lit by the sun.** A dome out of doors carries dust,
+    and each grain in the sun sends some of its light into the lens. This
+    is the second term of the image a dirty lens forms (Gu et al. 2009):
+    the scene, dimmed by what the layer absorbs, plus what the layer
+    gathers from the light outside the picture and sends in, both blurred
+    by the lens's defocus of a layer that close, ``I = I0 (a * k) + Ia * k``.
+    Under an overcast sky the light gathered is the whole sky's and
+    :class:`~surmentations.lens.dirt.DirtSoil` draws it; under the sun it
+    is the sun's, from one direction, and it is drawn here.
+
+    A grain is centimetres from a lens focused at infinity, so it is not
+    imaged as a grain: it is the aperture's disc, ``k``, its light spread
+    over a circle ``aperture / distance`` across, some degrees. Most dust
+    is too fine and too much to show singly and makes a milky veil that
+    takes the contrast out of the picture. The coarse grains show as
+    discs, soft and wide behind an open iris and small behind one stopped
+    down for the daylight. How many grains there are of each size falls
+    off as it does on any surface dust has settled on, by the
+    distribution cleanliness is specified with (IEST-STD-CC1246: the
+    number over a diameter ``D`` goes as ``10^(-0.926 log10(D)^2)``).
+
+    A grain large against the wavelength sends half of what it scatters
+    forwards, into a lobe about ``wavelength / diameter`` wide, 6 degrees
+    for a grain of 5 micrometres, and the rest widely (Bohren and Huffman
+    1983; Dittman 2002 for dust on optics). So the veil is brightest
+    towards the sun and falls off round it, but none of the frame is free
+    of it. The sun need not be in the picture for this either.
+
+13. **Starbursts on the sun's glints.** Chrome, a mirror or a wet
+    windscreen shows the sun as a point in the picture: a small image of
+    it, far over the exposure. The lens spreads each of them as it spreads
+    the sun, and in daylight its iris is stopped well down, so each has
+    the iris's starburst, a spike thrown across every straight edge. There
+    is one iris, so every glint in a frame has the same spikes at the same
+    angles, which is how they are told from anything on the glinting
+    surface. They are found in the frame itself, as its small patches
+    clipped to white.
+
 A source outside the frame
 --------------------------
 The sun does not have to be in the picture to flare it. A road camera looks
@@ -72,9 +155,27 @@ it, and one from a sun outside the frame, with no glare under it, was not
 visible at all. In linear light a ghost's brightness is its own, wherever
 it falls.
 
-Reference: Hullin et al. 2011, "Physically-Based Real-Time Lens Flare
-Rendering" (Eurographics/SIGGRAPH). This is a stylized, real-time-friendly
-approximation of that model, not a full wave-optics simulation.
+References:
+
+* Hullin, M., Eisemann, E., Seidel, H.-P., Lee, S. (2011). Physically-based
+  real-time lens flare rendering. ACM Transactions on Graphics 30(4). This
+  is a stylized, real-time-friendly approximation of that model, not a full
+  wave-optics simulation.
+* Werner, S., Velinov, Z., Jakob, W., Hullin, M. B. (2017). Scratch
+  iridescence: wave-optical rendering of diffractive surface structure.
+  ACM Transactions on Graphics 36(6). A scratch as a slit, its light
+  spread across it, and where the colours of many come from.
+* Gu, J., Ramamoorthi, R., Belhumeur, P., Nayar, S. (2009). Removing image
+  artifacts due to dirty camera lenses and thin occluders. ACM SIGGRAPH
+  Asia. The image a dirty lens forms: attenuation and gathered light, both
+  defocused.
+* Dittman, M. G. (2002). Contamination scatter functions for stray-light
+  analysis. Proc. SPIE 4774, 99-110; and IEST-STD-CC1246, Product
+  cleanliness levels: the sizes of the particles on a surface, as NIST's
+  SCATMECH library gives them.
+* Bohren, C. F., Huffman, D. R. (1983). Absorption and Scattering of Light
+  by Small Particles. Wiley. Diffraction by a particle large against the
+  wavelength.
 """
 
 from __future__ import annotations
@@ -90,13 +191,14 @@ from albumentations.core.transforms_interface import BaseTransformInitSchema
 from pydantic import AfterValidator, Field
 
 from surmentations import mode
-from surmentations.base import CameraTransform
+from surmentations.base import CameraTransform, scene_fov
 from surmentations.diagnostics import record_draw
 from surmentations.utils.grids import centered_grid, pixel_grid, radial_distance
 from surmentations.utils.photometry import from_linear_unit, srgb_to_linear, to_linear_unit
 from surmentations.utils.spectral import (
     RGB_WAVELENGTHS_NM,
     ghost_tint,
+    sensor_rgb,
     wavelength_to_rgb,
 )
 
@@ -540,6 +642,704 @@ def add_scratch_streaks(
         canvas[band] += (core * falloff)[:, None] * colour * strength
 
 
+# Sunlight's warm white in linear light: the light a ghost's coatings filter
+# and a dome's grooves spread.
+_SUNLIGHT_LINEAR = ((np.array([255.0, 244.0, 214.0]) / 255.0 + 0.055) / 1.055) ** 2.4
+
+
+# -- The fan a wiped dome throws ---------------------------------------------
+
+# The fan is drawn once in polar coordinates about the source, a strip of
+# direction by the sine of the angle off the source, and read back at every
+# pixel: its rays are functions of the two and of nothing else. The sine and
+# not the angle, since a grating's orders are evenly spaced in it.
+_FAN_BINS_PER_DEG = 4.0
+_FAN_RADIAL_BINS = 320
+# Wavelengths the rays' spectra are tabled at, past both ends of the visible
+# so that a grating's unevenness has room to blur them.
+_FAN_WAVELENGTHS_NM = np.arange(300.0, 801.0, 4.0, dtype=np.float32)
+# Rays per degree of the fan, and how wide a ray is beside the gap to the
+# next (the spread of directions among one stroke's grooves, as a Gaussian's
+# sigma): strokes lie side by side over the whole dome, so their rays tile
+# the fan, each about as wide as its share of it, and none narrower than
+# the second figure, in degrees. How far a ray lies off its place in that
+# tiling, as a share of the gap. Then how unevenly spaced a stroke's grooves
+# are, how wide a groove is beside its spacing, and how much of a stroke's
+# light comes off grooves in no order.
+# Then how the strokes differ: each one's spacing from the cloth's own, as
+# the standard deviation of its logarithm; the slow drift of that across
+# the fan, likewise, and over how many degrees it wanders; how far the
+# spacing wanders along one ray, likewise, and over what step of the sine;
+# and the strokes' strengths. Last, the percentile of the fan's visible
+# light that its strength is the level of: its bright rays, not its one
+# brightest peak, behind which the rest of a fan is too faint to see.
+_FAN_RAYS_PER_DEG = (1.0, 2.0)
+_FAN_RAY_WIDTH = (0.6, 0.9)
+_FAN_RAY_MIN_WIDTH_DEG = 0.3
+_FAN_RAY_DISPLACEMENT = 0.2
+_FAN_SPACING_JITTER = (0.008, 0.04)
+_FAN_GROOVE_DUTY = (0.03, 0.12)
+_FAN_SPACING_SCATTER = 0.12
+_FAN_SPACING_DRIFT = 0.08
+_FAN_SPACING_DRIFT_DEG = 7.0
+_FAN_SPACING_WANDER = 0.1
+_FAN_SPACING_WANDER_SINE = 0.06
+_FAN_STRENGTH_SCATTER = 0.2
+_FAN_LEVEL_PERCENTILE = 90.0
+_FAN_UNORDERED_SHARE = (0.03, 0.15)
+_FAN_MAX_ORDER = 40
+# The widths of one stroke's grooves beside their mean: a quarter either way.
+_FAN_GROOVE_WIDTHS = np.linspace(0.75, 1.25, 5)
+# Fast mode draws the fan at half size on frames at least twice this.
+_FAN_MIN_REDUCED_PX = 128
+# The unevenness is drawn to one of this many steps of its range, so that a
+# fan's rays share a few tabled spectra and do not each blur their own.
+_FAN_JITTER_STEPS = 6
+# And how narrow a groove is, likewise and once for the fan, so that what
+# every order of a ray adds up to is tabled once for each pair of the two
+# and not summed per ray.
+_FAN_DUTY_STEPS = 5
+# Path differences between neighbouring grooves the orders are tabled at:
+# the spacing times the sine of the angle, up to the widest spacing allowed
+# and half as far again for a stroke that much coarser than its cloth.
+_FAN_PATHS_NM = np.arange(0.0, 75_000.0 + 1.0, 8.0)
+
+
+@lru_cache(maxsize=(_FAN_JITTER_STEPS + 1) * (_FAN_DUTY_STEPS + 1))
+def _fan_orders(jitter: float, duty: float) -> np.ndarray:
+    """Light of every order together, by the path difference between neighbouring grooves.
+
+    At a path difference ``u`` order ``m`` shows the wavelength ``u / m``,
+    with a slit's share of the light, ``sinc^2(m * duty)`` for a groove
+    ``duty`` of the spacing wide, over the ``m`` times longer stretch the
+    order is spread along. The grooves of a stroke are not all one width,
+    so the share is the mean over widths ``_FAN_GROOVE_WIDTHS`` of that
+    one: grooves all alike would leave out every order the slit's dark
+    places fall on, and what is left of the overlapping orders round such
+    a gap is strongly coloured, as no wiped surface is that far out.
+    ``(len(_FAN_PATHS_NM), 3)`` in linear light.
+    """
+    spectrum = _fan_spectrum(jitter)
+    table = np.zeros((len(_FAN_PATHS_NM), 3))
+    for order in range(1, _FAN_MAX_ORDER + 1):
+        share = float(np.mean(np.sinc(order * duty * _FAN_GROOVE_WIDTHS) ** 2)) / order
+        if share < 1e-5:
+            continue
+        for channel in range(3):
+            table[:, channel] += share * np.interp(
+                _FAN_PATHS_NM / order,
+                _FAN_WAVELENGTHS_NM,
+                spectrum[:, channel],
+                left=0.0,
+                right=0.0,
+            )
+    return table
+
+
+@lru_cache(maxsize=_FAN_JITTER_STEPS + 1)
+def _fan_spectrum(jitter: float) -> np.ndarray:
+    """Sunlight's colour by wavelength, blurred by a grating ``jitter`` uneven.
+
+    As a sensor's three channels take it
+    (:func:`~surmentations.utils.spectral.sensor_rgb`).
+    ``(len(_FAN_WAVELENGTHS_NM), 3)`` in linear light, summing to sunlight's
+    white. Grooves whose spacing varies by a fraction ``jitter`` send one
+    wavelength to a spread of angles that fraction wide, which is the same
+    as a spread of wavelengths at one angle.
+    """
+    colours = sensor_rgb(_FAN_WAVELENGTHS_NM).astype(np.float64)
+    step = float(_FAN_WAVELENGTHS_NM[1] - _FAN_WAVELENGTHS_NM[0])
+    sigma = max(jitter * 550.0 / step, 1e-3)
+    reach = int(np.ceil(3.0 * sigma))
+    taps = np.exp(-0.5 * (np.arange(-reach, reach + 1) / sigma) ** 2)
+    taps /= taps.sum()
+    blurred = np.stack(
+        [np.convolve(colours[:, channel], taps, mode="same") for channel in range(3)], axis=-1
+    )
+    total = blurred.sum(axis=0)
+    return blurred / np.maximum(total, 1e-9) * _SUNLIGHT_LINEAR
+
+
+def slit_light(width_nm: np.ndarray, sine: np.ndarray) -> np.ndarray:
+    """What one groove alone sends to each angle, for a sensor's three channels.
+
+    A groove ``width_nm`` wide is a slit (by Babinet's principle a ridge or
+    a fibre as wide is the same): it spreads each wavelength across itself
+    as ``sinc^2(width * sine / wavelength)``, to a first dark place at
+    ``wavelength / width``. The pattern has no orders and so no spectra,
+    but its scale goes with the wavelength, so it is coloured weakly: white
+    near the source, red where the blue has already fallen to its dark
+    place, and blue past it. ``width_nm`` and ``sine`` broadcast; the
+    result has a last axis of three, each channel 1 at the source.
+    """
+    reach = np.asarray(width_nm, dtype=np.float64)[..., None] * np.asarray(sine)[..., None]
+    lit: np.ndarray = np.sinc(reach / RGB_WAVELENGTHS_NM.astype(np.float64)) ** 2
+    return lit
+
+
+@lru_cache(maxsize=1)
+def _slit_table() -> tuple[np.ndarray, np.ndarray]:
+    """One groove's light by ``width * sine / wavelength``, for a stroke's grooves together.
+
+    :func:`slit_light` for one wavelength, averaged over the widths
+    ``_FAN_GROOVE_WIDTHS`` of a stroke's grooves about their mean, tabled
+    from 0 to 16: the argument, and the light there.
+    """
+    turns = np.linspace(0.0, 16.0, 4097)
+    lit_by = np.mean([np.sinc(width * turns) ** 2 for width in _FAN_GROOVE_WIDTHS], axis=0)
+    return turns, lit_by
+
+
+def wipe_fan_texture(
+    seed: int,
+    spread_deg: float,
+    spacing_range_um: tuple[float, float],
+    reach_sine: float = 1.0,
+    visible_from_sine: float = 0.0,
+) -> tuple[np.ndarray, float]:
+    """The fan of rays a wiped dome throws, as a strip of direction by sine of the angle.
+
+    Each stroke of the cloth is a swath of grooves ``spacing`` apart, and
+    throws one ray across them. At an angle ``theta`` off the source the ray
+    shows, for every order ``m``, the wavelength ``spacing * sin(theta) / m``:
+    one spectrum after another along it, blue end first, each twice as long
+    as the last and so half as bright, until they overlap into the pale
+    alternating pinks and greens of high orders and then into white. How
+    many orders carry light is set by how narrow a groove is beside the
+    spacing (a slit's envelope, ``sinc^2(m * width / spacing)``). Grooves in
+    no order add what one groove sends alone, a streak with no spectra and
+    little colour (:func:`slit_light`).
+
+    The strokes lie side by side over the whole dome, so their rays tile
+    the fan: it is an even field of light, brightest along its axis, and
+    what differs from ray to ray is the colour. ``spacing_range_um`` is
+    drawn from once, for the cloth; each stroke's spacing is some way off
+    it, enough to put neighbouring rays in different colours at the same
+    distance from the second order on. Nor is a ray one colour sequence
+    all its length: each stretch of it is seen through its own stretch of
+    the dome and thrown by the grooves there, whose spacing wanders
+    across the width of a stroke.
+
+    Returns the strip, ``(directions, _FAN_RADIAL_BINS, 3)`` float32 in
+    linear light, and the angle in radians its first and last rows lie
+    either side of the fan's axis. Its columns run evenly in the sine of
+    the angle off the source, from 0 to ``reach_sine``. The light falls as
+    the cosine of that angle, as the sunlight on the part of the dome it
+    is seen through does. The strip is scaled to put its
+    bright rays at 1, the ninetieth percentile of its light, where the
+    sine is ``visible_from_sine`` or more: for a source outside the frame,
+    that of the frame's nearest point, so that the fan's strength is that
+    of what can be seen. The first order of a ray is a few times brighter
+    than that.
+    """
+    rng = np.random.default_rng(seed)
+    gap = 1.0 / rng.uniform(*_FAN_RAYS_PER_DEG)
+    count = max(3, int(round(2.0 * spread_deg / gap)))
+    gap = 2.0 * spread_deg / count
+    offsets = (
+        -spread_deg
+        + (np.arange(count) + 0.5 + rng.uniform(-1.0, 1.0, count) * _FAN_RAY_DISPLACEMENT) * gap
+    )
+    widths = np.maximum(gap * rng.uniform(*_FAN_RAY_WIDTH, count), _FAN_RAY_MIN_WIDTH_DEG)
+    # Even across the middle of the fan and fading to its sides, to an
+    # eighth at the spread asked for: the strokes' directions lie about the
+    # one the hand kept to.
+    strengths = np.exp(
+        rng.normal(0.0, _FAN_STRENGTH_SCATTER, count) - 0.5 * (offsets / (0.7 * spread_deg)) ** 4
+    )
+    fine, coarse = (float(np.log(bound)) for bound in spacing_range_um)
+    # One cloth, one spacing, give or take: the take drifts slowly from
+    # stroke to stroke, and each stroke is some way off that again. With
+    # every stroke's grooves the same distance apart the rays would show
+    # the same colour at the same distance and the colours lie in arcs
+    # round the source; a wiped window in the sun shows none, each ray in
+    # its own colours beside the next.
+    knots = max(2, int(np.ceil(2.0 * spread_deg / _FAN_SPACING_DRIFT_DEG)) + 1)
+    drift = np.interp(
+        offsets,
+        np.linspace(-spread_deg, spread_deg, knots),
+        rng.normal(0.0, _FAN_SPACING_DRIFT, knots),
+    )
+    cloth_nm = 1000.0 * float(np.exp(rng.uniform(fine, coarse)))
+    spacings_nm = cloth_nm * np.exp(drift + rng.normal(0.0, _FAN_SPACING_SCATTER, count))
+    low, high = _FAN_SPACING_JITTER
+    jitters = low + (high - low) * rng.integers(0, _FAN_JITTER_STEPS + 1, count) / _FAN_JITTER_STEPS
+    # How wide a groove is beside the spacing is the fibre's doing and the
+    # same for every stroke of one cloth. It sets how far out the fan
+    # reaches, and strokes each with their own would leave the far end of
+    # the fan to the few with the narrowest grooves, bright rays with dark
+    # between them where a wiped window shows an even field.
+    low, high = _FAN_GROOVE_DUTY
+    duty = low + (high - low) * int(rng.integers(0, _FAN_DUTY_STEPS + 1)) / _FAN_DUTY_STEPS
+    duties = np.full(count, duty)
+    unordered = rng.uniform(*_FAN_UNORDERED_SHARE, count)
+
+    sines = np.linspace(0.0, reach_sine, _FAN_RADIAL_BINS)
+    # The spacing along each ray: a few values, joined by straight lines.
+    steps = max(2, int(np.ceil(reach_sine / _FAN_SPACING_WANDER_SINE)) + 1)
+    wander = rng.normal(0.0, _FAN_SPACING_WANDER, (count, steps))
+    at = np.linspace(0.0, steps - 1.0, _FAN_RADIAL_BINS)
+    before = np.minimum(at.astype(np.intp), steps - 2)
+    along = wander[:, before] * (1.0 - (at - before)) + wander[:, before + 1] * (at - before)
+
+    # Every ray's orders at once, from the table for grooves that uneven and
+    # that narrow, read at the path difference each distance stands for: a
+    # table to each pair of the two, and all the rays of a pair together.
+    path = spacings_nm[:, None] * np.exp(along) * sines[None, :]
+    ordered = np.zeros((count, _FAN_RADIAL_BINS, 3))
+    for jitter, duty in {(float(a), float(b)) for a, b in zip(jitters, duties, strict=True)}:
+        of_pair = np.flatnonzero((jitters == jitter) & (duties == duty))
+        orders = _fan_orders(jitter, duty)
+        for channel in range(3):
+            ordered[of_pair, :, channel] = np.interp(
+                path[of_pair], _FAN_PATHS_NM, orders[:, channel]
+            )
+    # Grooves out of order: one slit's light, the same along every ray since
+    # the grooves are as wide in every stroke, to each ray's own share of
+    # its ordered light.
+    turns, lit_by = _slit_table()
+    alone = np.stack(
+        [
+            np.interp(duty * cloth_nm * sines / float(wavelength), turns, lit_by)
+            for wavelength in RGB_WAVELENGTHS_NM
+        ],
+        axis=-1,
+    )
+    ordered_light = ordered.mean(axis=(1, 2))
+    gain = ordered_light / max(float(alone.mean()), 1e-9) * unordered / (1.0 - unordered)
+    ordered += alone[None, :, :] * gain[:, None, None] * _SUNLIGHT_LINEAR
+    rays = (ordered * (spacings_nm * strengths)[:, None, None]).astype(np.float32)
+
+    half_span_deg = spread_deg + 3.0 * float(widths.max())
+    bins = max(8, int(round(2.0 * half_span_deg * _FAN_BINS_PER_DEG)))
+    angles = np.linspace(-half_span_deg, half_span_deg, bins)
+    # Each ray onto the rows within three of its widths: the rest of the
+    # strip has none of it.
+    strip = np.zeros((bins, _FAN_RADIAL_BINS, 3), dtype=np.float32)
+    per_deg = (bins - 1) / (2.0 * half_span_deg)
+    for index in range(count):
+        centre, sigma = float(offsets[index]), float(widths[index])
+        low = max(0, int(np.floor((centre - 3.0 * sigma + half_span_deg) * per_deg)))
+        high = min(bins, int(np.ceil((centre + 3.0 * sigma + half_span_deg) * per_deg)) + 1)
+        across = np.exp(-0.5 * ((angles[low:high] - centre) / sigma) ** 2).astype(np.float32)
+        strip[low:high] += across[:, None, None] * rays[index]
+    # A ray is as soft along its length as across it: both are the patch of
+    # the dome the lens gathers one pixel's light through, the aperture's
+    # width at the dome's distance, which the widths above already stand for.
+    soft = float(np.deg2rad(widths.mean())) / reach_sine * (_FAN_RADIAL_BINS - 1)
+    if soft > 0.3:
+        cv2.GaussianBlur(
+            strip, (0, 1), soft, dst=strip, sigmaY=1e-6, borderType=cv2.BORDER_REPLICATE
+        )
+    # The part of the dome a direction is seen through is lit at the angle
+    # it is seen off the sun: the light on it falls as the cosine, to
+    # nothing at a right angle.
+    strip *= np.sqrt(np.maximum(1.0 - sines**2, 0.0)).astype(np.float32)[None, :, None]
+    first = int(np.searchsorted(sines, min(visible_from_sine, 0.9 * reach_sine)))
+    seen = strip[:, first:]
+    # The brightest channel, taken two at a time: a reduction over an axis
+    # of three is several times slower.
+    brightest = np.maximum(np.maximum(seen[..., 0], seen[..., 1]), seen[..., 2])
+    peak = float(np.percentile(brightest, _FAN_LEVEL_PERCENTILE))
+    if peak > 1e-12:
+        strip /= np.float32(peak)
+    return strip, float(np.deg2rad(half_span_deg))
+
+
+def sine_off_source(
+    point: tuple[float, float], source: tuple[float, float], shape: tuple[int, int], focal_px: float
+) -> float:
+    """Sine of the angle between where ``point`` and ``source`` are seen, both in pixels.
+
+    The angle between the two directions, through a lens of ``focal_px``
+    whose axis meets a frame of ``shape`` (height, width) at its middle. 1
+    for a right angle and for anything past it.
+    """
+    centre = ((shape[1] - 1) / 2.0, (shape[0] - 1) / 2.0)
+    seen = np.array([point[0] - centre[0], point[1] - centre[1], focal_px])
+    sun = np.array([source[0] - centre[0], source[1] - centre[1], focal_px])
+    cosine = float(seen @ sun) / float(np.linalg.norm(seen) * np.linalg.norm(sun))
+    return float(np.sqrt(max(0.0, 1.0 - cosine**2))) if cosine > 0.0 else 1.0
+
+
+def add_wipe_fan(
+    linear: np.ndarray,
+    source: tuple[float, float],
+    axis_angle: float,
+    strip: np.ndarray,
+    half_span: float,
+    reach_sine: float,
+    strength: float,
+    focal_px: float,
+) -> None:
+    """Add the fan of :func:`wipe_fan_texture` to ``linear``, a frame in linear light.
+
+    The rays leave the source both ways along ``axis_angle``, as a grating's
+    orders do, so the strip is read at each pixel's direction from the
+    source, folded onto half a turn, and at the sine of the angle between
+    where the pixel looks and where the source is. That angle and not the
+    distance on the sensor: a dome's surface faces the lens wherever the
+    lens looks through it, so the angle the grooves there turn the sunlight
+    by is the whole angle between the two directions,
+    ``spacing * sin(angle) = m * wavelength``, and a sun far off the axis
+    has its orders drawn out on the sensor as everything out there is. Past
+    a right angle from the sun the dome is in its own shadow and there is
+    no fan. Fast mode reads the strip at every other pixel each way and
+    enlarges the result: the narrowest ray is a third of a degree across,
+    two pixels and more of that grid from a few hundred pixels out.
+    """
+    if strength <= 1e-6:
+        return
+    height, width = linear.shape[:2]
+    step = 2 if mode.fast() and min(height, width) >= 2 * _FAN_MIN_REDUCED_PX else 1
+    rows, columns = -(-height // step), -(-width // step)
+    # The centres of the blocks of pixels each sample stands for.
+    source = (float(source[0]), float(source[1]))
+    dy = ((np.arange(rows, dtype=np.float32) + 0.5) * step - 0.5 - source[1]).reshape(-1, 1)
+    dx = ((np.arange(columns, dtype=np.float32) + 0.5) * step - 0.5 - source[0]).reshape(1, -1)
+    across, down = np.broadcast_arrays(dx, dy)
+    direction: np.ndarray = cv2.phase(across, down)  # radians, 0 to 2 pi
+    # Folded to (-pi/2, pi/2] about the axis.
+    direction -= np.float32(axis_angle - np.pi / 2.0)
+    np.mod(direction, np.float32(np.pi), out=direction)
+    direction -= np.float32(np.pi / 2.0)
+    bins = strip.shape[0]
+    direction += np.float32(half_span)
+    direction *= np.float32((bins - 1) / (2.0 * half_span))
+    # The sine of the angle off the source, from the two directions as
+    # vectors: the pixel's, and the source's, each from the frame's middle
+    # and the lens's focal length. It changes slowly over the frame, so it
+    # is worked out at every fourth sample each way, a ring of samples
+    # past the edges with it, and enlarged.
+    coarse = 4 if min(rows, columns) >= 64 else 1
+    sun_x = source[0] - (width - 1) / 2.0
+    sun_y = source[1] - (height - 1) / 2.0
+    sun_length = float(np.sqrt(sun_x**2 + sun_y**2 + focal_px**2))
+    few_rows, few_columns = -(-rows // coarse) + 2, -(-columns // coarse) + 2
+    # Where each coarse sample lies, in pixels from the frame's middle.
+    seen_y = (
+        ((np.arange(few_rows, dtype=np.float64) - 0.5) * coarse - 0.5 + 0.5) * step - 0.5
+    ) - (height - 1) / 2.0
+    seen_x = (
+        ((np.arange(few_columns, dtype=np.float64) - 0.5) * coarse - 0.5 + 0.5) * step - 0.5
+    ) - (width - 1) / 2.0
+    cosine = (
+        (seen_x * sun_x + focal_px**2)[None, :] + (seen_y * sun_y)[:, None]
+    ) / (np.sqrt((seen_x**2 + focal_px**2)[None, :] + (seen_y**2)[:, None]) * sun_length)
+    index = np.sqrt(np.maximum(1.0 - cosine**2, 0.0)) * (
+        (_FAN_RADIAL_BINS - 1) / max(reach_sine, 1e-6)
+    )
+    # Past a right angle: off the end of the strip.
+    index[cosine <= 0.0] = 2.0 * _FAN_RADIAL_BINS
+    sine: np.ndarray = index.astype(np.float32)
+    if coarse > 1:
+        sine = cv2.resize(
+            sine, (few_columns * coarse, few_rows * coarse), interpolation=cv2.INTER_LINEAR
+        )
+    sine = np.ascontiguousarray(sine[coarse : coarse + rows, coarse : coarse + columns])
+    fan: np.ndarray = cv2.remap(
+        strip,
+        sine,
+        direction,
+        interpolation=cv2.INTER_LINEAR,
+        borderMode=cv2.BORDER_CONSTANT,
+        borderValue=0.0,
+    )
+    fan *= np.float32(strength)
+    if step > 1:
+        fan = cv2.resize(fan, (columns * step, rows * step), interpolation=cv2.INTER_LINEAR)[
+            :height, :width
+        ]
+    linear += fan
+
+
+# -- Dust on the dome, lit by the sun -----------------------------------------
+
+# How far the dome is from the lens's entrance pupil, in millimetres: what a
+# grain's disc is the aperture over.
+_DOME_DISTANCE_MM = 25.0
+# The half-width of the forward lobe a grain scatters into, in degrees, and
+# the share of its light it sends evenly to all sides instead.
+_DUST_FORWARD_DEG = (5.0, 14.0)
+_DUST_EVEN_SHARE = (0.04, 0.15)
+# The coarse grains' sizes are drawn from IEST-STD-CC1246's distribution:
+# the number of particles over a diameter D, in micrometres, goes as
+# 10^(-slope * log10(D)^2). The grains that show singly are taken to be
+# those over the first diameter here, and none is over the second.
+_DUST_SIZE_SLOPE = 0.926
+_DUST_COARSE_UM = (50.0, 400.0)
+# Dust is mostly too fine and too much to show grain by grain: it is drawn
+# as an even veil. The grains counted are the coarse ones, whose discs show
+# singly. Each carries the same light on average, so their share of the
+# whole goes by their number: this many carry the first share, and however
+# many there are, no more than the second.
+_DUST_COARSE_REFERENCE = 3000
+_DUST_COARSE_SHARE = 0.2
+_DUST_COARSE_MAX_SHARE = 0.5
+# No one disc adds more than this, as a multiple of what the whole veil adds
+# where it is brightest: a small iris gathers a grain's light into a small
+# disc, and past this it is a hole in the picture and no longer dust.
+_DUST_DISC_CEILING = 0.5
+# The discs are drawn on a grid coarse enough to give a disc this many
+# samples across, and no coarser than this many pixels a sample.
+_DUST_DISC_SAMPLES = 9.0
+_DUST_MAX_REDUCTION = 8
+
+
+def dust_scatter(
+    height: int,
+    width: int,
+    source: tuple[float, float],
+    focal_px: float,
+    count: int,
+    disc_px: float,
+    seed: int,
+    coarse_only: bool = False,
+) -> np.ndarray:
+    """Sunlight scattered into the lens by dust on the dome, ``(H, W, 3)`` float32.
+
+    Two layers. Fine dust, too much of it to count, is an even veil. Over
+    it lie ``count`` coarse grains on the part of the dome the frame looks
+    through, each the aperture's disc ``disc_px`` across, its brightness
+    its area, with sizes by the distribution of IEST-STD-CC1246 from 50
+    micrometres up. Both go by how much a grain scatters
+    through the angle between the sun and where it is seen: a forward lobe
+    and a little to all sides. Dust is as white as the light on it: the
+    sun's warm white.
+
+    Scaled so that the veil and the grains together, the grain evened out,
+    are 1 where they are brightest in the frame. The coarse grains' share
+    of that goes by their number, so a few hundred are faint separate
+    discs and a few thousand a mottle over the veil. ``coarse_only`` gives
+    the coarse grains' discs alone and unscaled, for looking at them.
+    """
+    rng = np.random.default_rng(seed)
+    step = int(np.clip(disc_px / _DUST_DISC_SAMPLES, 1, _DUST_MAX_REDUCTION))
+    radius = max(0.5, 0.5 * disc_px / step)
+    margin = int(np.ceil(radius)) + 1
+    rows, columns = -(-height // step) + 2 * margin, -(-width // step) + 2 * margin
+    # Where each grain is seen, on the coarse grid and past its edges by a
+    # disc, so that a grain just out of frame still spreads into it.
+    x = rng.uniform(0.0, columns, count)
+    y = rng.uniform(0.0, rows, count)
+    frame_x = (x - margin + 0.5) * step - 0.5
+    frame_y = (y - margin + 0.5) * step - 0.5
+    centre = ((width - 1) / 2.0, (height - 1) / 2.0)
+    seen = np.stack([frame_x - centre[0], frame_y - centre[1], np.full(count, focal_px)], axis=1)
+    seen /= np.linalg.norm(seen, axis=1, keepdims=True)
+    sun = np.array([source[0] - centre[0], source[1] - centre[1], focal_px])
+    sun /= np.linalg.norm(sun)
+    angle = np.arccos(np.clip(seen @ sun, -1.0, 1.0))
+    lobe = np.deg2rad(rng.uniform(*_DUST_FORWARD_DEG))
+    even = rng.uniform(*_DUST_EVEN_SHARE)
+    scattered = (1.0 - even) / (1.0 + (angle / lobe) ** 2) ** 1.5 + even
+    # Diameters by the cleanliness standard's distribution, whose share of
+    # particles over D is 10^(-slope (log10(D)^2 - log10(smallest)^2)),
+    # inverted for a share drawn evenly; brightness by area.
+    smallest, largest = (float(np.log10(bound)) ** 2 for bound in _DUST_COARSE_UM)
+    least = 10.0 ** (-_DUST_SIZE_SLOPE * (largest - smallest))
+    over = least + rng.random(count) * (1.0 - least)
+    diameter = 10.0 ** np.sqrt(smallest - np.log10(over) / _DUST_SIZE_SLOPE) / _DUST_COARSE_UM[0]
+    # One plane: dust is as white as the light on it, and the frame's three
+    # channels are that plane times the sun's colour.
+    grains = np.zeros((rows, columns), dtype=np.float32)
+    np.add.at(
+        grains,
+        (np.minimum(y.astype(np.intp), rows - 1), np.minimum(x.astype(np.intp), columns - 1)),
+        (diameter**2 * scattered).astype(np.float32),
+    )
+    # Each grain as the aperture's disc.
+    reach = int(np.ceil(radius))
+    yy, xx = np.mgrid[-reach : reach + 1, -reach : reach + 1]
+    disc = np.clip(radius + 0.5 - np.hypot(yy, xx), 0.0, 1.0).astype(np.float32)
+    disc /= float(disc.sum())
+    veil: np.ndarray = cv2.filter2D(grains, -1, disc, borderType=cv2.BORDER_CONSTANT)
+    veil = veil[margin : rows - margin, margin : columns - margin]
+    if step > 1:
+        veil = cv2.resize(
+            veil, (veil.shape[1] * step, veil.shape[0] * step), interpolation=cv2.INTER_LINEAR
+        )
+    veil = np.ascontiguousarray(veil[:height, :width])
+    colour = _SUNLIGHT_LINEAR.astype(np.float32)
+    if coarse_only:
+        return veil[..., None] * colour
+    # The grains' level with the grain evened out, read small: what their
+    # share of the light is a share of.
+    small = cv2.resize(veil, (64, max(8, round(64 * height / width))), interpolation=cv2.INTER_AREA)
+    evened = float(cv2.GaussianBlur(small, (0, 0), 3.0).max())
+    share = min(_DUST_COARSE_SHARE * count / _DUST_COARSE_REFERENCE, _DUST_COARSE_MAX_SHARE)
+    if evened > 1e-12:
+        veil *= np.float32(share / evened)
+        np.minimum(veil, np.float32(_DUST_DISC_CEILING), out=veil)
+    else:
+        share = 0.0
+    # The fine dust: the same scattering, at every pixel of a coarse grid.
+    grid_y = (np.arange(-(-height // 8), dtype=np.float64) + 0.5) * 8 - 0.5 - centre[1]
+    grid_x = (np.arange(-(-width // 8), dtype=np.float64) + 0.5) * 8 - 0.5 - centre[0]
+    cosine = (grid_x[None, :] * sun[0] + grid_y[:, None] * sun[1] + focal_px * sun[2]) / np.sqrt(
+        grid_x[None, :] ** 2 + grid_y[:, None] ** 2 + focal_px**2
+    )
+    fine = (1.0 - even) / (1.0 + (np.arccos(np.clip(cosine, -1.0, 1.0)) / lobe) ** 2) ** 1.5 + even
+    fine *= (1.0 - share) / float(fine.max())
+    fine = cv2.resize(
+        fine.astype(np.float32),
+        (fine.shape[1] * 8, fine.shape[0] * 8),
+        interpolation=cv2.INTER_LINEAR,
+    )[:height, :width]
+    veil += fine
+    return veil[..., None] * colour
+
+
+# -- Starbursts on the sun's glints -------------------------------------------
+
+# A glint is a patch of the frame clipped white, this far up the scale in
+# its darkest channel, as the frame is encoded. It is no wider or taller
+# than the second figure and no smaller across than the third, both as
+# shares of the frame's diagonal, and it fills this much of the box round
+# it or more: a sky or a wall in the sun is larger, a noisy pixel smaller,
+# and a thin clipped line is the edge of something. No more than this many
+# are given a starburst, the largest first.
+_GLINT_LEVEL = 0.94
+_GLINT_MAX_EXTENT = 0.012
+_GLINT_MIN_EXTENT = 0.0015
+_GLINT_MIN_FILL = 0.45
+_GLINT_MAX_COUNT = 16
+# How wide a glint's starburst is drawn, as a share of the diagonal, and
+# what of the aperture's pattern is drawn: a glint is fainter than the sun
+# by what the chrome's curve spreads its light over, so only its spikes
+# clear the scene, and the pattern is taken from this level up, with the
+# second level, where the spikes leave the core, as full strength.
+_GLINT_BURST_SIZE = 0.07
+_GLINT_PATTERN_FLOOR = 0.07
+_GLINT_PATTERN_FULL = 0.3
+
+
+def find_glints(img: np.ndarray) -> list[tuple[float, float, float]]:
+    """The small clipped highlights of a frame: the sun's image in chrome, glass and water.
+
+    A curved shiny surface shows the sun as a point, far brighter than
+    anything the exposure was set for, so it clips to white over a few
+    pixels. Returns ``(x, y, size)`` for each, largest first and at most
+    ``_GLINT_MAX_COUNT``: where it is, and how large beside the largest a
+    glint may be, from 0 to 1. Clipped areas too large to be a point (sky, a
+    sunlit wall) are left out, and so are single noisy pixels. White text
+    burned into a frame is clipped and small and is taken for glints: a
+    flare belongs before the overlay, as the lens is before it.
+    """
+    height, width = img.shape[:2]
+    full = 255.0 if img.dtype == np.uint8 else 1.0
+    # Every channel at the level or over it, in one pass.
+    level = float(np.ceil(_GLINT_LEVEL * full)) if img.dtype == np.uint8 else _GLINT_LEVEL
+    top = 255.0 if img.dtype == np.uint8 else 1e30
+    clipped: np.ndarray = cv2.inRange(img, (level, level, level), (top, top, top))
+    lit = cv2.countNonZero(clipped)
+    if lit == 0:
+        return []
+    # Labels of sixteen bits where they are sure to do, which is three
+    # times quicker: every patch has a pixel on its rim, so there are no
+    # more patches than rim pixels.
+    if lit >= 60_000:
+        lit = cv2.countNonZero(cv2.subtract(clipped, cv2.erode(clipped, np.ones((3, 3), np.uint8))))
+    count, _labels, stats, centroids = cv2.connectedComponentsWithStats(
+        clipped, connectivity=8, ltype=cv2.CV_16U if lit < 60_000 else cv2.CV_32S
+    )
+    wide, tall = stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT]
+    area = stats[:, cv2.CC_STAT_AREA].astype(np.float64)
+    x, y = centroids[:, 0], centroids[:, 1]
+    diagonal = float(np.hypot(height, width))
+    largest = max(2.0, _GLINT_MAX_EXTENT * diagonal)
+    smallest = _GLINT_MIN_EXTENT * diagonal
+    kept = np.flatnonzero(
+        (wide <= largest)
+        & (tall <= largest)
+        & (area >= smallest**2)
+        & (area >= _GLINT_MIN_FILL * wide * tall)
+    )
+    kept = kept[kept > 0]
+    kept = kept[np.argsort(-area[kept], kind="stable")][:_GLINT_MAX_COUNT]
+    return [
+        (float(x[index]), float(y[index]), float(min(1.0, np.sqrt(area[index]) / largest)))
+        for index in kept
+    ]
+
+
+@lru_cache(maxsize=32)
+def _glint_pattern(blades: int, size: int) -> np.ndarray:
+    """The aperture's starburst for a glint ``size`` pixels across: its spikes alone.
+
+    :func:`diffraction_starburst` reduced by area to twice that size, so
+    that a spike a pixel wide is not lost between the samples of a small
+    stamp, and taken from the level where only the spikes are left.
+    """
+    pattern = diffraction_starburst(max(blades, 3))
+    side = int(min(pattern.shape[0], max(16, 2 * size)))
+    small: np.ndarray = cv2.resize(pattern, (side, side), interpolation=cv2.INTER_AREA)
+    small = (small - _GLINT_PATTERN_FLOOR) / (_GLINT_PATTERN_FULL - _GLINT_PATTERN_FLOOR)
+    return np.clip(small, 0.0, 1.0).astype(np.float32)
+
+
+def add_glint_starbursts(
+    linear: np.ndarray,
+    glints: list[tuple[float, float, float]],
+    strength: float,
+    blades: int,
+    rotation: float,
+) -> None:
+    """Add the iris's starburst at each glint, to a frame in linear light.
+
+    A glint is a small image of the sun in the picture, and the lens
+    spreads it as it spreads the sun: the spikes are diffraction at the
+    straight edges of the iris, each edge throwing light across itself.
+    The iris is one, so every glint in the frame has the same spikes at
+    the same angles, ``rotation``, as the sun's own starburst has: spikes
+    that differ from glint to glint are something on the glints and not in
+    the lens. Red is spread further than blue. ``strength`` is the light
+    added where the spikes leave the largest glint; a smaller glint has
+    less, and shorter spikes for it.
+    """
+    if not glints or strength <= 1e-6:
+        return
+    height, width = linear.shape[:2]
+    size = max(9, int(round(_GLINT_BURST_SIZE * float(np.hypot(height, width)))) | 1)
+    pattern = _glint_pattern(blades, size)
+    centre = (pattern.shape[0] - 1) / 2.0
+    half = (size - 1) / 2.0
+    cos_r, sin_r = float(np.cos(rotation)), float(np.sin(rotation))
+    planes = []
+    for channel in range(3):
+        per = centre / (half * float(RGB_WAVELENGTHS_NM[channel] / RGB_WAVELENGTHS_NM[1]))
+        to_pattern = np.array(
+            [
+                [per * cos_r, -per * sin_r, per * half * (sin_r - cos_r) + centre],
+                [per * sin_r, per * cos_r, -per * half * (sin_r + cos_r) + centre],
+            ]
+        )
+        planes.append(
+            cv2.warpAffine(
+                pattern,
+                to_pattern,
+                (size, size),
+                flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
+                borderMode=cv2.BORDER_CONSTANT,
+                borderValue=0.0,
+            )
+            * np.float32(_SUNLIGHT_LINEAR[channel] * strength)
+        )
+    stamp = cv2.merge(planes)
+    reach = size // 2
+    for x, y, glint_size in glints:
+        column, row = int(round(x)), int(round(y))
+        left, top = max(0, column - reach), max(0, row - reach)
+        right, bottom = min(width, column + reach + 1), min(height, row + reach + 1)
+        if right <= left or bottom <= top:
+            continue
+        part = stamp[
+            top - (row - reach) : bottom - (row - reach),
+            left - (column - reach) : right - (column - reach),
+        ]
+        linear[top:bottom, left:right] += part * np.float32(0.4 + 0.6 * glint_size)
+
+
 # The flare's broad light is drawn on a grid this many times coarser than the
 # frame at most in fast mode, and never so coarse that the glare's core is
 # under ten of its pixels: see `_broad_light`.
@@ -638,9 +1438,6 @@ def _paste_channel(
 # strength at every pixel of its polygon; a larger one spreads the same light
 # thinner, and a smaller one is not made brighter than this.
 _GHOST_REFERENCE_SIZE = 0.04
-
-# Sunlight's warm white in linear light: the light a ghost's coatings filter.
-_SUNLIGHT_LINEAR = ((np.array([255.0, 244.0, 214.0]) / 255.0 + 0.055) / 1.055) ** 2.4
 
 
 def polygon_area(blades: int) -> float:
@@ -744,6 +1541,22 @@ def off_frame_source(
     return (cx + along * cos_a, cy + along * sin_a)
 
 
+def _add_dust(
+    linear: np.ndarray,
+    source: tuple[float, float],
+    intensity: float,
+    dust: tuple[float, int, float, int, float] | None,
+) -> None:
+    """Add the light off the dome's dust, if any was drawn, to a frame in linear light."""
+    if dust is None:
+        return
+    strength, count, disc_px, seed, focal_px = dust
+    height, width = linear.shape[:2]
+    veil = dust_scatter(height, width, source, focal_px, count, disc_px, seed)
+    veil *= np.float32(strength * intensity)
+    linear += veil
+
+
 class SunFlare(CameraTransform):
     """Compound, physically-motivated sun/light-source lens flare.
 
@@ -804,6 +1617,64 @@ class SunFlare(CameraTransform):
             angles, arbitrary count, unequal lengths — a scratch scatters
             light perpendicular to its own length, and no two scratches match.
         scratch_strength_range: how brightly those scratches scatter.
+        wipe_fan_probability: chance of the fan of coloured rays a wiped
+            dome throws. A cloth leaves swaths of fine, nearly parallel
+            grooves along each stroke, and a swath is a diffraction
+            grating: it throws a ray across its grooves, one spectrum after
+            another along it, paling to pinks and greens where they overlap.
+            The strokes lie side by side, so the fan is an even field of
+            light whose colour changes from ray to ray and every few
+            degrees along one. It leaves the source both ways and reaches
+            across the frame, from a sun inside it or well outside, as far
+            as a right angle from the sun.
+        wipe_fan_strength_range: how much light the fan's bright rays
+            add where the fan is in the frame, in linear light at an
+            intensity of 1. A ray's first order is a few times that.
+        wipe_fan_spread_range_deg: how far the rays' directions spread
+            either side of the fan's axis, in degrees: how much the strokes
+            of the cloth differ in direction. The axis is drawn through a
+            random point of the frame, so that the fan is in the picture.
+        wipe_groove_spacing_range_um: the spacing of the grooves a cloth
+            leaves, in micrometres, drawn per call on a log scale; each
+            stroke's is a tenth or so off it. It sets where the colours
+            fall: green of the first order lies at ``asin(0.54 / spacing)``
+            off the source, 12 degrees at 2.5 um and 3 at 10, with the
+            orders that much closer together. At 2.5 um a ray is two or
+            three long spectra; at 5 and over it is patches of pink and
+            green a few degrees long, paling to white past the sixth
+            order. So the colour reaches as far from the sun as the
+            grooves are fine: 60 degrees and more at 3 um, 20 at 10.
+        horizontal_fov_range_deg: the camera's field of view, drawn per
+            call, which turns those angles into pixels and a sun's place
+            past the frame's edge into how far off the axis it is. Where
+            the scene's is known it is used in its place.
+        dust_scatter_probability: chance the dome carries dust for the sun
+            to light: a veil over the frame, brightest towards the sun,
+            from a sun inside the frame or outside it.
+        dust_scatter_strength_range: how much light the dust adds where it
+            is brightest in the frame, in linear light at an intensity of 1.
+        dust_grain_count_range: how many grains coarse enough to show
+            singly lie on the part of the dome the frame looks through,
+            drawn per call on a log scale. The fine dust, which is most of
+            it, is an even veil whatever this is; a few hundred coarse
+            grains are faint separate discs over it, and a few thousand a
+            mottle that carries a fifth of the light or more.
+        aperture_diameter_range_mm: the lens's entrance pupil, drawn per
+            call. A grain is its disc: 2.5 mm, an open iris, spreads each
+            over a twentieth of the frame's width, and 0.3 mm, an iris
+            stopped down for the sun, over a hundred and fiftieth, a
+            speckle.
+        glint_starburst_probability: chance that the frame's glints, the
+            sun's image in chrome and glass, each have the iris's
+            starburst. They are the frame's own small patches clipped to
+            white: a frame with none is left as it is. All have the spikes
+            of the one iris, ``aperture_blades_range``'s, at the angle the
+            sun's own starburst has. White text burned into a frame is
+            clipped and small as well, so a flare belongs before the
+            overlay, as the lens is.
+        glint_starburst_strength_range: how much light the spikes add
+            where they leave the largest glint, in linear light at an
+            intensity of 1. A smaller glint's are fainter, and so shorter.
         ir_leak_probability: chance of rendering IR-cut leakage.
         ir_leak_strength_range: its strength. A day/night camera swings its
             IR-cut filter out at night and silicon stays sensitive past
@@ -917,6 +1788,49 @@ class SunFlare(CameraTransform):
             AfterValidator(nondecreasing),
             AfterValidator(check_range_bounds(0.0, 2.0)),
         ]
+        wipe_fan_probability: float = Field(ge=0.0, le=1.0)
+        wipe_fan_strength_range: Annotated[
+            tuple[float, float],
+            AfterValidator(nondecreasing),
+            AfterValidator(check_range_bounds(0.0, 2.0)),
+        ]
+        wipe_fan_spread_range_deg: Annotated[
+            tuple[float, float],
+            AfterValidator(nondecreasing),
+            AfterValidator(check_range_bounds(1.0, 60.0)),
+        ]
+        wipe_groove_spacing_range_um: Annotated[
+            tuple[float, float],
+            AfterValidator(nondecreasing),
+            AfterValidator(check_range_bounds(0.8, 50.0)),
+        ]
+        horizontal_fov_range_deg: Annotated[
+            tuple[float, float],
+            AfterValidator(nondecreasing),
+            AfterValidator(check_range_bounds(10.0, 170.0)),
+        ]
+        dust_scatter_probability: float = Field(ge=0.0, le=1.0)
+        dust_scatter_strength_range: Annotated[
+            tuple[float, float],
+            AfterValidator(nondecreasing),
+            AfterValidator(check_range_bounds(0.0, 2.0)),
+        ]
+        dust_grain_count_range: Annotated[
+            tuple[int, int],
+            AfterValidator(nondecreasing),
+            AfterValidator(check_range_bounds(10, 500_000)),
+        ]
+        aperture_diameter_range_mm: Annotated[
+            tuple[float, float],
+            AfterValidator(nondecreasing),
+            AfterValidator(check_range_bounds(0.1, 10.0)),
+        ]
+        glint_starburst_probability: float = Field(ge=0.0, le=1.0)
+        glint_starburst_strength_range: Annotated[
+            tuple[float, float],
+            AfterValidator(nondecreasing),
+            AfterValidator(check_range_bounds(0.0, 2.0)),
+        ]
         ir_leak_probability: float = Field(ge=0.0, le=1.0)
         ir_leak_strength_range: Annotated[
             tuple[float, float],
@@ -967,6 +1881,17 @@ class SunFlare(CameraTransform):
         ir_leak_strength_range: tuple[float, float] = (0.05, 0.3),
         window_ghost_probability: float = 0.35,
         window_ghost_offset_range: tuple[float, float] = (0.03, 0.14),
+        wipe_fan_probability: float = 0.3,
+        wipe_fan_strength_range: tuple[float, float] = (0.04, 0.3),
+        wipe_fan_spread_range_deg: tuple[float, float] = (8.0, 40.0),
+        wipe_groove_spacing_range_um: tuple[float, float] = (2.5, 10.0),
+        horizontal_fov_range_deg: tuple[float, float] = (60.0, 100.0),
+        dust_scatter_probability: float = 0.5,
+        dust_scatter_strength_range: tuple[float, float] = (0.04, 0.3),
+        dust_grain_count_range: tuple[int, int] = (200, 5000),
+        aperture_diameter_range_mm: tuple[float, float] = (0.3, 2.5),
+        glint_starburst_probability: float = 0.5,
+        glint_starburst_strength_range: tuple[float, float] = (0.15, 0.6),
         p: float = 0.5,
     ):
         """Store the ranges; each argument is described in the class docstring."""
@@ -996,6 +1921,17 @@ class SunFlare(CameraTransform):
         self.window_ghost_offset_range = window_ghost_offset_range
         self.chroma_shift_range = chroma_shift_range
         self.coating_wavelength_range = coating_wavelength_range
+        self.wipe_fan_probability = wipe_fan_probability
+        self.wipe_fan_strength_range = wipe_fan_strength_range
+        self.wipe_fan_spread_range_deg = wipe_fan_spread_range_deg
+        self.wipe_groove_spacing_range_um = wipe_groove_spacing_range_um
+        self.horizontal_fov_range_deg = horizontal_fov_range_deg
+        self.dust_scatter_probability = dust_scatter_probability
+        self.dust_scatter_strength_range = dust_scatter_strength_range
+        self.dust_grain_count_range = dust_grain_count_range
+        self.aperture_diameter_range_mm = aperture_diameter_range_mm
+        self.glint_starburst_probability = glint_starburst_probability
+        self.glint_starburst_strength_range = glint_starburst_strength_range
 
     def get_params_dependent_on_data(
         self, params: dict[str, Any], data: dict[str, Any]
@@ -1010,9 +1946,11 @@ class SunFlare(CameraTransform):
 
         A random source is placed outside the frame with
         ``off_frame_probability``; a source off the sensor, however placed,
-        has no smear. Each ghost's strength is drawn last of all, so a flare
-        at a fixed position draws everything else exactly as it did before
-        ghosts had a strength of their own.
+        has no smear. Each ghost's strength is drawn after everything older
+        than it, the wiped dome's fan after that, the dome's dust after the
+        fan and the starbursts on the frame's glints last, so a flare at a
+        fixed position draws everything else exactly as it did before any
+        of them.
         """
         height, width = params["shape"][:2]
         center = (width / 2.0, height / 2.0)
@@ -1177,6 +2115,59 @@ class SunFlare(CameraTransform):
         drawn["ghosts"] = [
             (*ghost, float(np.exp(self.py_random.uniform(low, high)))) for ghost in ghosts
         ]
+        # The fan of a wiped dome and the dome's dust, drawn after everything
+        # older than them. A flare asked for neither draws nothing for
+        # either, so that it is the flare it was before there were any:
+        # `SourceGlare`, which draws one for every lamp, asks for neither.
+        drawn["wipe_fan"] = drawn["dust"] = None
+        if self.wipe_fan_probability > 0.0 or self.dust_scatter_probability > 0.0:
+            fov_deg = scene_fov(data, self.py_random.uniform(*self.horizontal_fov_range_deg))
+            focal_px = (width / 2.0) / float(np.tan(np.deg2rad(fov_deg) / 2.0))
+        if self.wipe_fan_probability > 0.0:
+            fan = self.py_random.random() < self.wipe_fan_probability
+            fan_strength = self.py_random.uniform(*self.wipe_fan_strength_range)
+            if fan and fan_strength > 1e-6:
+                drawn["wipe_fan"] = (
+                    fan_strength,
+                    # Its axis passes through a point of the frame: a fan
+                    # that misses the picture is no fan to it.
+                    float(
+                        np.arctan2(
+                            self.py_random.uniform(0.0, height) - source[1],
+                            self.py_random.uniform(0.0, width) - source[0],
+                        )
+                    ),
+                    self.py_random.uniform(*self.wipe_fan_spread_range_deg),
+                    self.py_random.randrange(2**31),
+                    focal_px,
+                )
+        if self.dust_scatter_probability > 0.0:
+            dusty = self.py_random.random() < self.dust_scatter_probability
+            dust_strength = self.py_random.uniform(*self.dust_scatter_strength_range)
+            few, many = (float(np.log(bound)) for bound in self.dust_grain_count_range)
+            if dusty and dust_strength > 1e-6:
+                drawn["dust"] = (
+                    dust_strength,
+                    int(round(float(np.exp(self.py_random.uniform(few, many))))),
+                    focal_px
+                    * self.py_random.uniform(*self.aperture_diameter_range_mm)
+                    / _DOME_DISTANCE_MM,
+                    self.py_random.randrange(2**31),
+                    focal_px,
+                )
+        # The starbursts on the frame's glints, after the dust and so last of
+        # all; a flare asked for none draws nothing for them either.
+        drawn["glint_starbursts"] = None
+        if self.glint_starburst_probability > 0.0:
+            glinting = self.py_random.random() < self.glint_starburst_probability
+            glint_strength = self.py_random.uniform(*self.glint_starburst_strength_range)
+            if glinting and glint_strength > 1e-6:
+                drawn["glint_starbursts"] = glint_strength
+        record_draw(
+            wipe_fan=drawn["wipe_fan"] is not None,
+            dust=drawn["dust"] is not None,
+            glint_starbursts=drawn["glint_starbursts"] is not None,
+        )
         return drawn
 
     def apply(
@@ -1203,14 +2194,18 @@ class SunFlare(CameraTransform):
         scratches: list[tuple[float, float, float]],
         ir_leak: float,
         window_ghost_offset: tuple[float, float] | None,
+        wipe_fan: tuple[float, float, float, int, float] | None = None,
+        dust: tuple[float, int, float, int, float] | None = None,
+        glint_starbursts: float | None = None,
         **params: Any,
     ) -> np.ndarray:
         """Accumulate the flare's light on a canvas and add it to the frame in linear light.
 
         Veiling glare, halo, dispersion ring, starburst, scratches, infrared
         glow, window ghost and sensor smear, in that order; the canvas is
-        clipped and added as radiance, not painted over. The ghosts are added
-        after it, in linear light.
+        clipped and added as radiance, not painted over. The ghosts, the
+        wiped dome's fan, the light off its dust and the starbursts on the
+        frame's glints are added after it, in linear light.
         """
         height, width = img.shape[:2]
         # Fast mode keeps the flare's colours float32, and with them every
@@ -1373,6 +2368,13 @@ class SunFlare(CameraTransform):
             flare_linear = srgb_to_linear(canvas)
             flare_linear += linear
             _add_ghosts(flare_linear, *ghost_args)
+            self._add_fan(flare_linear, source, intensity, wipe_fan)
+            _add_dust(flare_linear, source, intensity, dust)
+            if glint_starbursts is not None:
+                add_glint_starbursts(
+                    flare_linear, find_glints(img), glint_starbursts * intensity, blades,
+                    streak_angle,
+                )
             return from_linear_unit(flare_linear, scale, is_integer, img.dtype)
         canvas *= intensity
 
@@ -1385,5 +2387,43 @@ class SunFlare(CameraTransform):
         flare_linear = srgb_to_linear(np.clip(canvas / 255.0, 0.0, 1.0))
         lit = linear + flare_linear
         _add_ghosts(lit, *ghost_args)
+        self._add_fan(lit, source, intensity, wipe_fan)
+        _add_dust(lit, source, intensity, dust)
+        if glint_starbursts is not None:
+            add_glint_starbursts(
+                lit, find_glints(img), glint_starbursts * intensity, blades, streak_angle
+            )
         return from_linear_unit(lit, scale, is_integer, img.dtype)
 
+    def _add_fan(
+        self,
+        linear: np.ndarray,
+        source: tuple[float, float],
+        intensity: float,
+        wipe_fan: tuple[float, float, float, int, float] | None,
+    ) -> None:
+        """Add the wiped dome's fan, if one was drawn, to a frame in linear light."""
+        if wipe_fan is None:
+            return
+        strength, axis_angle, spread_deg, seed, focal_px = wipe_fan
+        height, width = linear.shape[:2]
+        # The widest angle off the source in the frame is at one of its
+        # corners, and the narrowest at its nearest point to the source.
+        reach = max(
+            sine_off_source((corner_x, corner_y), source, (height, width), focal_px)
+            for corner_x in (0.0, width - 1.0)
+            for corner_y in (0.0, height - 1.0)
+        )
+        nearest = sine_off_source(
+            (min(max(source[0], 0.0), width - 1.0), min(max(source[1], 0.0), height - 1.0)),
+            source,
+            (height, width),
+            focal_px,
+        )
+        strip, half_span = wipe_fan_texture(
+            seed, spread_deg, self.wipe_groove_spacing_range_um, max(reach, 1e-3), nearest
+        )
+        add_wipe_fan(
+            linear, source, axis_angle, strip, half_span, max(reach, 1e-3), strength * intensity,
+            focal_px,
+        )

@@ -191,6 +191,44 @@ def wavelength_to_rgb(wavelength_nm: np.ndarray) -> np.ndarray:
     return (np.stack([red, green, blue], axis=-1) * falloff[..., None]).astype(np.float32)
 
 
+# A colour sensor's three channels: where each filter peaks and how wide it
+# is at half its height, in nanometres, and where the infrared-cut filter in
+# front of the sensor ends the red one and how sharply.
+_SENSOR_CHANNELS = ((605.0, 85.0), (535.0, 95.0), (460.0, 85.0))
+_IR_CUT_NM = 655.0
+_IR_CUT_EDGE_NM = 12.0
+
+
+def sensor_rgb(wavelength_nm: np.ndarray) -> np.ndarray:
+    """What a colour camera's three channels make of a single wavelength.
+
+    :func:`wavelength_to_rgb` is the eye's answer, and right for a spectrum
+    spread out for the eye to follow. A sensor's is narrower: dyed filters
+    some 90 nm wide over each pixel, and an infrared-cut filter that ends
+    the red channel near 650 nm where the eye's goes on, dimly, past 700
+    (Jiang et al. 2013 measured 28 cameras; these are their common shape as
+    three Gaussians and an edge, no one camera's curves). The difference
+    shows where a spectrum is a comb and not a band: light through several
+    of a grating's orders at once, or a thin film's, has several narrow
+    peaks across the visible, and channels this narrow still tell four or
+    five of them apart where wider ones have added them up to a pale tint.
+
+    Returns an ``(..., 3)`` array, each channel 1 at its own peak.
+
+    Reference: Jiang, J., Liu, D., Gu, J., Susstrunk, S. (2013). What is the
+    space of spectral sensitivity functions for digital color cameras? IEEE
+    Workshop on Applications of Computer Vision.
+    """
+    wavelength = np.asarray(wavelength_nm, dtype=np.float32)
+    channels = [
+        np.exp(-0.5 * ((wavelength - peak) / (width / 2.355)) ** 2)
+        for peak, width in _SENSOR_CHANNELS
+    ]
+    past = np.maximum(wavelength - _IR_CUT_NM, 0.0)
+    channels[0] = channels[0] * np.exp(-((past / _IR_CUT_EDGE_NM) ** 2))
+    return np.stack(channels, axis=-1).astype(np.float32)
+
+
 # Planck's law constants, SI.
 _PLANCK_C1 = 3.741771852e-16  # 2 h c^2  [W m^2]
 _PLANCK_C2 = 1.438776877e-2  # h c / k   [m K]

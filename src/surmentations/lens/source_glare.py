@@ -150,6 +150,13 @@ class SourceGlare(CameraTransform):
             scratch_count_range=(0, 0),
             ir_leak_probability=0.0,
             window_ghost_probability=0.0,
+            # A dome's wipe marks and its dust are the camera's in sunlight
+            # too: a lamp is too faint to show them.
+            wipe_fan_probability=0.0,
+            dust_scatter_probability=0.0,
+            # Nor are there glints of the sun at night: each lamp has its
+            # own starburst here already.
+            glint_starburst_probability=0.0,
         )
 
     def get_params_dependent_on_data(
