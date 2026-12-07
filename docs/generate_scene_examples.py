@@ -106,7 +106,7 @@ PIPELINE_DRAWS = 4
 
 # Lit by the camera's own illuminator, so rendered over an infrared night
 # version of the scene, as in the severity gallery.
-NEEDS_SUN = ("sun_flare", "cast_shadows")
+NEEDS_SUN = ("sun_flare", "cast_shadows", "wiped_dome")
 NEEDS_OPEN_SKY = (
     "rain", "snow", "wet_ground", "snow_cover", "night_rain", "night_snow", *NEEDS_SUN,
     "frost_on_glass", "snow_on_housing", "foliage_intrusion", "night_foliage", "ground_fog",
@@ -157,7 +157,7 @@ WHY_NOT = {
 COMPARED = (
     "fog", "rain", "snow", "wet_ground", "snow_cover", "ground_fog", "local_plumes",
     "heat_shimmer", "cast_shadows", "night_ir", "night_fog", "night_snow", "night_rain",
-    "night_color",
+    "night_color", "subject_motion",
 )  # fmt: skip
 
 # One colour per scene class, for the label maps.
@@ -250,6 +250,8 @@ def _overrides(effect: str, scene: Scene) -> dict[str, Any]:
         extra["min_visibility_scene"] = SNOW_VISIBILITY_FLOOR
     if effect == "cast_shadows":
         extra["camera_pitch_deg"] = pitch
+    if effect == "subject_motion":
+        extra["camera_pitch_range_deg"] = (pitch, pitch)
     if effect in ("fog", "night_fog"):
         low, high = FOG_VISIBILITY_SPREAD
         extra["visibility_range_scene"] = (low * FOG_VISIBILITY, high * FOG_VISIBILITY)

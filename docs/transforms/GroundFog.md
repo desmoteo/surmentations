@@ -72,7 +72,11 @@ Straight up that is very little. Towards the horizon it grows without
 limit, so the fog closes the horizon in a white band and thins upwards
 into clear sky, which is the look of ground fog from above it. Sky pixels
 are given that value from the ray's direction alone, since their depth is
-not a distance.
+not a distance. The direction is the camera's tilt, and a tilt drawn from
+a range may put the horizon part of the way up the photograph's sky, with
+a solid band of fog ruled across the air under it: so a drawn tilt is
+levelled until the horizon lies no higher than the frame's lowest sky
+(`pitch_under_the_sky`). A tilt the scene's geometry fixes is kept.
 
 **It softens what it veils.** Fog scatters mostly forwards, so what is
 seen through it is blurred as well as faded, by more the more fog is in

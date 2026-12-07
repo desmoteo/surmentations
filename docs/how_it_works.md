@@ -634,6 +634,8 @@ flowchart TD
     LINE --> STAR["diffraction starburst: FFT of the aperture"]
     LINE --> RING["dispersion corona: radius scales with wavelength"]
     LINE --> CCTV["dome scratches, sensor smear, window ghost, IR leak"]
+    SRC --> FAN["a wiped dome's fan: each stroke's grooves a grating, a ray of spectra"]
+    SRC --> DUST["dust on the dome: a veil brightest towards the sun, coarse grains as the aperture's discs"]
     COAT["quarter-wave AR coating"] --> TINT["ghost tint = product of residual reflectances"]
     TINT --> GHOSTS
 ```
@@ -662,6 +664,95 @@ spread over its polygon, so a large one is faint and a ring has it at the
 rim. The CCD smear is dropped for a sun off the sensor: it is charge from
 the source's own pixels.
 
+A dome that has been wiped throws something no lens does: a fan of coloured
+light across the frame. A cloth leaves swaths of fine grooves, a few
+micrometres apart and nearly parallel along each stroke. One groove alone
+is a slit: it spreads the light across itself to about `wavelength / width`
+and colours it only weakly, red reaching a little further than blue. A
+swath of them is a diffraction grating. It sends light off across the
+grooves, each wavelength to its own angle,
+`sin(theta) = m * wavelength / spacing`, so one stroke throws one ray
+through the sun: a spectrum for every order `m`, blue end nearest the sun,
+each twice as long as the last and half as bright, until they overlap into
+pale pinks and greens and then white. The dome is far inside the lens's
+focus, so a pixel gathers the light of the patch of dome it looks through,
+and `theta` is the whole angle between the sun and the direction it looks
+in: a dome faces the lens wherever the lens looks through it. (A flat
+window's grooves obey `spacing * (sin(theta_m) - sin(theta_i)) = m *
+wavelength` about its one normal, which near the sun is the same.) A sun
+far off the axis therefore has its orders drawn out on the sensor as
+everything out there is, and past a right angle from it the dome is in its
+own shadow and there is no fan.
+
+Strokes differ in direction, so the rays fan out, and they lie side by side
+over the whole dome, so the fan is an even field of light and not bright
+rays with dark between them. What varies over it is the colour. The strokes
+of one cloth differ in spacing by a tenth or so, and one stroke as much
+across its width, which from the second order on is half an order: each ray
+is in its own colours beside the next, in patches a few degrees long. With
+every stroke's grooves the same distance apart the colours would lie in
+arcs round the sun, and a wiped window in the sun shows none (a frame from
+a camera with the low sun on its window, measured: the light across the fan
+even to a few code values, the colour varying by more, in patches about
+three degrees long and one and a half wide, and about a fifth of that
+variation left after averaging across eight degrees of the fan). The
+spacing is the parameter, in micrometres, and the field of view turns the
+angles into pixels: at 2.5 um green of the first order is 12 degrees off
+the sun, at 10 um three. That frame fixes the product of the two and not
+either: its colours are those of the second to the fifth order, which is
+grooves 3 to 5 um apart if the sun is some 25 degrees past the frame's
+edge, where the directions of its rays put it, and 10 um if it is 8. The
+colours are a sensor's
+and not an eye's: three filters about 90 nm wide and a red that ends at the
+infrared-cut filter still tell the fourth and fifth orders apart, where the
+eye's wider ones have added them up to a pale tint (at a path difference of
+2 to 2.6 um the three channels differ by half on a sensor and by a quarter
+to the eye). Past the sixth order both see nearly white, so the colour
+reaches as far from the sun as the grooves are fine. How far the light
+itself reaches is the width of a groove, the slit's own spread; the grooves
+of a stroke are not all one width, so its dark places are filled in and the
+fan dims and reddens towards them. The fan needs no sun in the picture,
+since the dome is lit from well outside the lens's view, and its strength
+is the level of its bright rays where it is in the frame, not of its one
+brightest peak. It is drawn once as a strip of direction by the sine of
+the angle off the sun, in which the orders are evenly spaced, and read back
+at every pixel.
+
+Dust on the dome is the other thing the sun finds. It is the second term
+of the image a dirty lens forms, `I = I0 (a * k) + Ia * k` (Gu et al.
+2009): what the layer gathers from light outside the picture and sends in,
+blurred by the lens's defocus of a layer that close. Under a grey sky the
+light gathered is the whole sky's, and that is `DirtSoil`. Under the sun it
+comes from one direction, and a grain large against the wavelength
+scatters mostly forwards, into a lobe about `wavelength / diameter` wide,
+so the veil is brightest where the frame looks nearest the sun and falls
+off round it, without any of the frame being free of it. Most dust is too
+fine to show singly and is drawn as that even veil. The coarse grains,
+whose sizes follow the distribution cleanliness is specified with
+(IEST-STD-CC1246), are each the aperture's disc, `aperture / distance`
+across: wide and soft behind an open iris, a speckle behind one stopped
+down for the daylight. Their share of the light goes by their number, and
+no one disc is let outshine the veil. Both are added light, as the fan is,
+so the veil takes contrast from the fan and none of its colour. For a sun
+out of the frame this veil is all the haze there is: the lens's own veiling
+glare, light scattered in the barrel and returned between its surfaces,
+is drawn round the source and has fallen to a few thousandths of full scale
+by the frame's edge, and the ghosts are separate patches. One frame cannot
+tell the dust's haze from the barrel's, which have the same shape, bright
+towards the sun with a floor everywhere, so one term draws both.
+
+The sun's glints are the last thing it leaves in such a frame. Chrome, a
+mirror or a wet windscreen shows the sun as a point, a small image of it
+far over the exposure, and the lens spreads each as it spreads the sun
+itself: in daylight the iris is stopped well down, and every straight edge
+of it throws a spike of diffracted light across itself. There is one iris,
+so every glint has the same spikes at the same angles, four from an iris of
+four edges, and that sameness is what tells them from anything on the
+glinting surface. They are found in the frame itself, as its small patches
+clipped to white; larger clipped areas are sky or a sunlit wall and are
+left alone. White text burned into a frame is clipped and small too, so the
+flare belongs before the overlay, as the lens is.
+
 ---
 
 ## 6. Sensor, ISP and transmission
@@ -675,8 +766,9 @@ flowchart LR
     OPT --> SENS["sensor"]
     SENS --> ISP["ISP"]
     ISP --> CODEC["codec"]
-    SENS -.-> S1["NightIrMode, IrCutFilterFault, NightRain, NightSnow, NightInsects, SpiderWeb, IrDomeGlare, AcFlicker, RollingShutter, CameraVibration, SensorNoise, DemosaicArtifacts"]
-    ISP -.-> S2["ExposureTransient, WdrToneMapping, TemporalDenoiseArtifacts, OnScreenOverlay drawn by the camera"]
+    SCENE -.-> S0["MountShift: where the camera points, before anything is in front of it"]
+    SENS -.-> S1["NightIrMode, IrCutFilterFault, NightRain, NightSnow, NightInsects, SpiderWeb, IrDomeGlare, AcFlicker, RollingShutter, CameraVibration, SubjectMotion, SensorNoise, DemosaicArtifacts"]
+    ISP -.-> S2["ExposureTransient, WdrToneMapping, TemporalDenoiseArtifacts, EdgeEnhancement, OnScreenOverlay drawn by the camera"]
     CODEC -.-> S3["VideoCodecArtifacts or AnalogVideoArtifacts, TransmissionFaults, OnScreenOverlay drawn by the recorder"]
 ```
 
@@ -862,7 +954,7 @@ It sorts **after** `NightIrMode`, with the night rain and snow and for
 their reason. `HousingOccluders` still draws its own, simpler webs as
 blurred lines; this is the web as geometry.
 
-### Fifteen more, and the one idea behind each
+### Eighteen more, and the one idea behind each
 
 Each of these is built the way the web is: from the one physical fact that
 decides the picture, with the rest derived from it and the derivation
@@ -882,8 +974,11 @@ tested. The module docstrings carry the arithmetic; this is the index.
 | `CameraVibration` | The exposure adds up the picture over the camera's path | Smear proportional to shutter time until it holds the whole swing, piled up at the swing's ends; the frame displaced by the path's mean, annotations with it |
 | `AnalogVideoArtifacts` | Brightness and colour share one one-dimensional signal | Detail is lost along the line only; encoding onto a subcarrier and decoding leaves cross-colour and dot crawl by itself; a reflection is a copy to the right |
 | `OnScreenOverlay` | None: it is in the footage | Lettering in whole dots, legible and inside the frame at any size; a box under a privacy mask is dropped; where it sorts depends on who draws it |
-| `GroundFog` | Fog on the ground is a layer, thinning exponentially with height | Optical depth is a closed-form integral along each ray, checked against the sum; a ray that dips into the layer meets more fog than a level one of the same length; the sky is clear overhead and closed at the horizon |
+| `GroundFog` | Fog on the ground is a layer, thinning exponentially with height | Optical depth is a closed-form integral along each ray, checked against the sum; a ray that dips into the layer meets more fog than a level one of the same length; the sky is clear overhead and closed at the horizon, which a tilt drawn for the frame is levelled to keep under the frame's sky |
 | `LocalPlumes` | A plume is somewhere, and lit from above | Sized by metres at its distance; hides only what is behind it; widens and thins as it rises; brightest on top and greyer underneath |
+| `EdgeEnhancement` | A camera sharpens by adding back the difference from a blur, on luma, after gamma | A bright line on the bright side of every edge and a dark one on the dark, as wide as the blur and as deep as the gain; grain under the coring threshold left alone and over it multiplied; the same step in every channel |
+| `MountShift` | A camera turned about its own centre sees the same rays | The new picture is the old one under `K' R K^-1`, with no depth and no guess; two turns compose into one; the lens is lengthened as far as the turn needs for the view to stay inside the picture; masks, boxes and keypoints go where the picture goes. A camera moved is another picture, and is not attempted |
+| `SubjectMotion` | A frame is a sum over time, and each stage of a camera sums differently | What moved is spread along its path by the shutter with its light kept, and leant by the rolling shutter; trailed by the noise filter only where the filter cannot tell it from noise; and by a staggered WDR pair shown where each capture found it, the long one up to where it clips, channel by channel, so that a dark thing over a bright ground leaves a grey ghost and a coloured one fringes. A vehicle goes along its road, or its own length where it is on none, the way its lamps say; how far in pixels is speed over distance through the lens. What stands nearer stays in front, and a noisy frame's grain is put back over the smear |
 | `HeatShimmer` | Turbulence tilts and blurs by amounts the theory of seeing gives | Displacement as the square root of the path, blur only where the air is worse than the lens; over a street's length, nothing |
 
 ### Night IR

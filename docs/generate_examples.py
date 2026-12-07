@@ -51,13 +51,16 @@ from surmentations.camera import (
     AnalogVideoArtifacts,
     CameraVibration,
     DemosaicArtifacts,
+    EdgeEnhancement,
     ExposureTransient,
     IrCutFilterFault,
+    MountShift,
     NightColorMode,
     NightIrMode,
     OnScreenOverlay,
     RollingShutter,
     SensorNoise,
+    SubjectMotion,
     TemporalDenoiseArtifacts,
     TransmissionFaults,
     VideoCodecArtifacts,
@@ -148,6 +151,18 @@ EFFECTS: dict[str, str] = {
     # where a lamp is, and the row is a night lit by the sky's glow alone;
     # the lit one is among the AWARE_ROWS.
     "night_color": "NightColorMode",
+    # The third round: what a review of where detectors fail on fixed
+    # cameras found missing (docs/cctv_failure_coverage.md).
+    "edge_enhancement": "EdgeEnhancement",
+    "mount_shift": "MountShift",
+    # Drawn with the provider that reads the scene and no other: without
+    # labels there is nothing to say what could have moved. See
+    # READS_THE_SCENE.
+    "subject_motion": "SubjectMotion",
+    # A sun out of frame over a dome a cloth has been drawn across.
+    "wiped_dome": "SunFlare",
+    # A sub-stream on a bit budget, each cell smaller and poorer.
+    "sub_stream": "VideoCodecArtifacts",
 }
 
 # Rows that climb `GROUND_SEVERITY` and hold the weather still, and the row
@@ -167,7 +182,20 @@ LAMP_LIT = (
 )  # fmt: skip
 
 # Needs the ffmpeg binary; skipped with a warning rather than crashing the run.
-_NEEDS_FFMPEG = {"video_codec", "transmission_faults"}
+_NEEDS_FFMPEG = {"video_codec", "transmission_faults", "sub_stream"}
+
+# Rows that have no picture without a provider that reads the scene, and are
+# drawn with it under their own name and not as a twin.
+READS_THE_SCENE = ("subject_motion",)
+
+# The sub-stream row's budget in bits a pixel and its size, by cell: from a
+# main stream's keyframe to a ninth of the pixels at a third of the bits
+# for each. The reference is 640 pixels across, so its smallest cell is a
+# stream 211 wide, with a whole scene's detail in it: starved sooner than
+# a sub-stream of a real sensor's width at the same figure.
+SUB_STREAM_CELLS: tuple[tuple[float, float], ...] = (
+    (0.8, 1.0), (0.6, 0.75), (0.45, 0.5), (0.35, 0.4), (0.25, 0.33),
+)  # fmt: skip
 
 LEVELS = sorted(SEVERITY)
 
@@ -390,6 +418,33 @@ def _variant_kwargs(
         return {"mains_frequency_hz": 50.0 if index % 2 == 0 else 60.0}
     if name == "video_codec":
         return {"codec": "h264" if index % 2 == 0 else "h265"}
+    if name == "sub_stream":
+        budget, scale = SUB_STREAM_CELLS[index % len(SUB_STREAM_CELLS)]
+        return {
+            "bits_per_pixel_range": (budget, budget),
+            "substream_scale_range": (scale, scale),
+            "stale_block_probability": 0.0,
+        }
+    if name == "wiped_dome":
+        # The fan and the dust, and little else: a sun the frame does not
+        # show, so no glare round it, and no ghosts or scratches drawn over
+        # the rays.
+        return {
+            "wipe_fan_probability": 1.0,
+            "dust_scatter_probability": 1.0,
+            "off_frame_probability": 1.0,
+            # Just past the edge, and strokes that differ widely: a fan
+            # across most of the frame.
+            "off_frame_reach_range": (0.03, 0.2),
+            "wipe_fan_spread_range_deg": (22.0, 40.0),
+            "ghost_count_range": (0, 2),
+            "scratch_count_range": (0, 0),
+            "dispersion_ring_probability": 0.0,
+            "streak_probability": 0.0,
+        }
+    if name == "subject_motion":
+        # Everything that can move, moving, seen as the photograph was taken.
+        return {"moving_share_range": (1.0, 1.0), "camera_pitch_range_deg": REFERENCE_PITCH_DEG}
     if name == "snow":
         return {
             # Pitch also decides which surfaces face up, and so where snow
@@ -443,7 +498,7 @@ def _build(
         return WaterDroplets(**kwargs)
     if name == "dirt_soil":
         return DirtSoil(**kwargs)
-    if name == "sun_flare":
+    if name in ("sun_flare", "wiped_dome"):
         return SunFlare(**kwargs)
     if name == "fog":
         return RandomFog(depth_provider=provider, **kwargs)
@@ -477,8 +532,14 @@ def _build(
         return WdrToneMapping(**kwargs)
     if name == "denoise_artifacts":
         return TemporalDenoiseArtifacts(**kwargs)
-    if name == "video_codec":
+    if name in ("video_codec", "sub_stream"):
         return VideoCodecArtifacts(**kwargs)
+    if name == "edge_enhancement":
+        return EdgeEnhancement(**kwargs)
+    if name == "mount_shift":
+        return MountShift(**kwargs)
+    if name == "subject_motion":
+        return SubjectMotion(depth_provider=provider, **kwargs)
     if name == "transmission_faults":
         return TransmissionFaults(**kwargs)
     if name == "spider_web":
@@ -664,6 +725,8 @@ def main() -> None:
 
     states: dict[tuple[str, int], Any] = {}
     for name in tqdm(names, total=len(names), desc="effects"):
+        if name in READS_THE_SCENE:
+            continue
         for index, level in enumerate(LEVELS):
             # The generator as it stood, for the row's twin to start from.
             states[name, index] = rng.bit_generator.state
@@ -708,6 +771,14 @@ def main() -> None:
                 base = _colour_night_base(scene, aware, level)
             out = _render_representative(transform, base, twin_rng)
             save(OUT_DIR / f"{name}_aware_{index}.webp", out)
+    # And the rows that have no other picture, each from a generator of its
+    # own so that it re-rolls nothing.
+    for name in READS_THE_SCENE:
+        for index, level in enumerate(LEVELS):
+            own_rng = np.random.default_rng([sum(name.encode()), index])
+            transform = _build(name, level, index, own_rng, aware)
+            out = _render_representative(transform, scene, own_rng)
+            save(OUT_DIR / f"{name}_{index}.webp", out)
 
     print(f"Wrote {len(names)} effects x {len(LEVELS)} severities to {OUT_DIR}")
     print(f"and {len(AWARE_ROWS)} of them again with a provider that reads the scene")

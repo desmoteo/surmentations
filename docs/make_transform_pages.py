@@ -50,6 +50,7 @@ PACKAGES = {
 }
 
 STAGES = {
+    -1: "mounting: where the camera points, before anything else",
     0: "scene",
     1: "atmosphere",
     2: "optics: on the glass or the housing",
@@ -60,10 +61,11 @@ STAGES = {
     7: "processor: exposure",
     8: "processor: tone mapping",
     9: "processor: noise reduction",
-    10: "overlay drawn by the camera, before the link",
-    11: "link",
-    12: "link: what it loses",
-    13: "overlay drawn by the recorder, after the link",
+    10: "processor: sharpening",
+    11: "overlay drawn by the camera, before the link",
+    12: "link",
+    13: "link: what it loses",
+    14: "overlay drawn by the recorder, after the link",
 }
 
 # Papers and books, by a short key.
@@ -129,6 +131,45 @@ SOURCES = {
     "gu": "Gu, J., Ramamoorthi, R., Belhumeur, P. and Nayar, S. (2009). Removing image artifacts "
     "due to dirty camera lenses and thin occluders. *ACM Transactions on Graphics* 28(5) "
     "(SIGGRAPH Asia).",
+    "werner": "Werner, S., Velinov, Z., Jakob, W. and Hullin, M. B. (2017). Scratch iridescence: "
+    "wave-optical rendering of diffractive surface structure. *ACM Transactions on Graphics* "
+    "36(6), 207.",
+    "dittman": "Dittman, M. G. (2002). Contamination scatter functions for stray-light analysis. "
+    "*Proceedings of SPIE* 4774, 99-110.",
+    "cc1246": "IEST-STD-CC1246, Product cleanliness levels: the particle size distribution, as "
+    "the NIST SCATMECH library documents it.",
+    "bohren_huffman": "Bohren, C. F. and Huffman, D. R. (1983). *Absorption and Scattering of "
+    "Light by Small Particles*. Wiley.",
+    "jia": "Jia, J. (2007). Single image motion deblurring using transparency. *IEEE Conference "
+    "on Computer Vision and Pattern Recognition (CVPR)*.",
+    "dubois": "Dubois, E. and Sabri, S. (1984). Noise reduction in image sequences using "
+    "motion-compensated temporal filtering. *IEEE Transactions on Communications* 32(7), "
+    "826-831.",
+    "brailean": "Brailean, J. C., Kleihorst, R. P., Efstratiadis, S., Katsaggelos, A. K. and "
+    "Lagendijk, R. L. (1995). Noise reduction filters for dynamic image sequences: a review. "
+    "*Proceedings of the IEEE* 83(9), 1272-1292.",
+    "solhusvik": "Solhusvik, J., Kuang, J., Lin, Z., Manabe, S., Lyu, J.-H. and Rhodes, H. "
+    "(2013). A comparison of high dynamic range CIS technologies for automotive applications. "
+    "*International Image Sensor Workshop*.",
+    "tursun": "Tursun, O. T., Akyüz, A. O., Erdem, A. and Erdem, E. (2015). The state of the "
+    "art in HDR deghosting: a survey and evaluation. *Computer Graphics Forum* 34(2), 683-707.",
+    "axis_bitrate": "Axis Communications. Bitrate control for IP video (white paper): constant, "
+    "maximum and variable bitrate, and what each costs in quality when the scene gets noisy.",
+    "polesel": "Polesel, A., Ramponi, G. and Mathews, V. J. (2000). Image enhancement via "
+    "adaptive unsharp masking. *IEEE Transactions on Image Processing* 9(3), 505-510.",
+    "ramanath": "Ramanath, R., Snyder, W. E., Yoo, Y. and Drew, M. S. (2005). Color image "
+    "processing pipeline. *IEEE Signal Processing Magazine* 22(1), 34-43.",
+    "hartley": "Hartley, R. and Zisserman, A. (2004). *Multiple View Geometry in Computer "
+    "Vision*, 2nd edition. Cambridge University Press.",
+    "jiang": "Jiang, J., Liu, D., Gu, J. and Süsstrunk, S. (2013). What is the space of "
+    "spectral sensitivity functions for digital color cameras? *IEEE Workshop on Applications "
+    "of Computer Vision (WACV)*, 168-179.",
+    "donoho": "Donoho, D. L. and Johnstone, I. M. (1994). Ideal spatial adaptation by wavelet "
+    "shrinkage. *Biometrika* 81(3), 425-455.",
+    "ben_ezra": "Ben-Ezra, M. and Nayar, S. K. (2004). Motion-based motion deblurring. *IEEE "
+    "Transactions on Pattern Analysis and Machine Intelligence* 26(6), 689-698.",
+    "debevec": "Debevec, P. E. and Malik, J. (1997). Recovering high dynamic range radiance maps "
+    "from photographs. *SIGGRAPH 97*, 369-378.",
     "hullin": "Hullin, M., Eisemann, E., Seidel, H.-P. and Lee, S. (2011). Physically-based "
     "real-time lens flare rendering. *ACM Transactions on Graphics* 30(4) (SIGGRAPH).",
     "talvala": "Talvala, E.-V., Adams, A., Horowitz, M. and Levoy, M. (2007). Veiling glare in "
@@ -226,7 +267,9 @@ SOURCES = {
 # Where each source can be found: a DOI where it has one, otherwise its
 # publisher's or a library catalogue's page. Each record was looked up and
 # compared with the citation above on 2026-11-12: papers on Crossref,
-# books in Open Library, the rest on the page linked.
+# books in Open Library, the rest on the page linked. Those added with
+# `EdgeEnhancement`, `MountShift`, `SubjectMotion` and the dome's fan and
+# dust on 2026-12-07.
 DOI = "https://doi.org/"
 LINKS = {
     "koschmieder": "https://library.metoffice.gov.uk/portal/Default/en-GB/RecordView/Index/457195",
@@ -257,6 +300,24 @@ LINKS = {
     "born": DOI + "10.1017/CBO9781139644181",
     "hecht": "https://openlibrary.org/works/OL17604034W",
     "gu": DOI + "10.1145/1661412.1618490",
+    "werner": DOI + "10.1145/3130800.3130840",
+    "dittman": DOI + "10.1117/12.481666",
+    "cc1246": "https://pages.nist.gov/SCATMECH/docs/sizedistribution.htm",
+    "bohren_huffman": DOI + "10.1002/9783527618156",
+    "jia": DOI + "10.1109/CVPR.2007.383029",
+    "dubois": DOI + "10.1109/TCOM.1984.1096143",
+    "brailean": DOI + "10.1109/5.406412",
+    "solhusvik": "https://www.imagesensors.org/Past%20Workshops/2013%20Workshop/2013%20Papers/"
+    "13-3_050-solhusvik_paper3.pdf",
+    "tursun": DOI + "10.1111/cgf.12593",
+    "axis_bitrate": "https://whitepapers.axis.com/en/bitrate-control-for-ip-video",
+    "polesel": DOI + "10.1109/83.826787",
+    "ramanath": DOI + "10.1109/MSP.2005.1407713",
+    "hartley": DOI + "10.1017/CBO9780511811685",
+    "jiang": DOI + "10.1109/WACV.2013.6475015",
+    "donoho": DOI + "10.1093/biomet/81.3.425",
+    "ben_ezra": DOI + "10.1109/TPAMI.2004.1",
+    "debevec": DOI + "10.1145/258734.258884",
     "hullin": DOI + "10.1145/1964921.1965003",
     "talvala": DOI + "10.1145/1275808.1276424",
     "mccann": DOI + "10.1117/12.703042",
@@ -460,7 +521,20 @@ PAGES: dict[str, tuple[str, list[str]]] = {
         ["you2013", "you", "halimeh", "roser", "qian", "bebber", "born"],
     ),
     "DirtSoil": (_FROM_GUIDE + "Dirt: scattering", ["gu"]),
-    "SunFlare": (_FROM_GUIDE + "Sun flare", ["hullin", "talvala"]),
+    "SunFlare": (
+        _FROM_GUIDE + "Sun flare",
+        [
+            "hullin",
+            "talvala",
+            "born",
+            "werner",
+            "jiang",
+            "gu",
+            "dittman",
+            "cc1246",
+            "bohren_huffman",
+        ],
+    ),
     "SourceGlare": (
         _flow(
             'IMG["frame"] --> FIND["compact clipped regions: the lamps"]',
@@ -692,12 +766,19 @@ PAGES: dict[str, tuple[str, list[str]]] = {
     ),
     "VideoCodecArtifacts": (
         _flow(
-            'IMG["frame"] --> ENC["encoded for real: H.264 or H.265 at a CRF"]',
+            'IMG["frame"] --> SUB["a sub-stream: reduced by the camera\'s scaler"]',
+            'SUB --> RATE{"a bit budget?"}',
+            'RATE -->|"no"| CRF["the rate factor drawn"]',
+            'RATE -->|"yes"| FIT["the finest rate factor whose picture fits it: '
+            'a noisy frame gets a coarser one"]',
+            'CRF --> ENC["encoded for real: H.264 or H.265"]',
+            "FIT --> ENC",
             'ENC --> DEC["decoded: deblocking, 4:2:0 chroma, rate control"]',
             'DEC --> STALE["optionally: stale macroblocks from an older reference"]',
-            "STALE --> OUT([frame])",
+            'STALE --> UP["enlarged to the frame\'s size"]',
+            "UP --> OUT([frame])",
         ),
-        ["wiegand", "sullivan", "list"],
+        ["wiegand", "sullivan", "list", "axis_bitrate"],
     ),
     "TransmissionFaults": (
         _flow(
@@ -722,11 +803,76 @@ PAGES: dict[str, tuple[str, list[str]]] = {
         ),
         ["poynton", "bt601", "bt1700"],
     ),
+    "EdgeEnhancement": (
+        _flow(
+            'IMG["frame, gamma-encoded"] --> LUMA["luma"]',
+            'LUMA --> BLUR["blurred: the radius"]',
+            'LUMA --> DETAIL["detail = luma - blur"]',
+            "BLUR --> DETAIL",
+            'DETAIL --> CORE["coring: under the threshold, left alone"]',
+            'CORE --> GAIN["times the gain, added back"]',
+            'GAIN --> LIMIT["held to the neighbourhood\'s brightest and darkest, plus a margin"]',
+            'LIMIT --> OUT(["the same step added to every channel"])',
+        ),
+        ["polesel", "ramanath"],
+    ),
+    "MountShift": (
+        _flow(
+            'DRAW["pan, tilt, roll, zoom"] --> R["rotation R about the camera\'s centre"]',
+            'FOV["field of view"] --> K["lens K: focal length in pixels"]',
+            'R --> H["homography  K\' R K^-1"]',
+            "K --> H",
+            'DRAW --> COVER["zoom raised until the view lies inside the picture"]',
+            "COVER --> H",
+            'H --> IMG["frame resampled"]',
+            'H --> ANN["masks by nearest neighbour, keypoints moved, '
+            'boxes round their four corners and clipped"]',
+            "IMG --> OUT([frame])",
+            "ANN --> OUT",
+        ),
+        ["hartley"],
+    ),
+    "SubjectMotion": (
+        _flow(
+            'LAB["labels: vehicle, person"] --> MOV["movers: one a piece, '
+            'or a vehicle the reader found"]',
+            'MOV --> DRAWN["drawn: which move and how fast"]',
+            'MOV --> COURSE["read: a vehicle\'s course, along its road or its own length, '
+            'the way its lamps say"]',
+            'DEPTH["distance, field of view, pitch"] --> VEL["velocity across the picture: '
+            'f (V Z - X Vz) / Z^2"]',
+            "DRAWN --> VEL",
+            "COURSE --> VEL",
+            'MOV --> LAYERS["mover lifted off; what was behind it filled in from round it"]',
+            'LAYERS --> LEAN["rolling shutter: the mover leant by its travel in its own rows"]',
+            'VEL --> EXP["shutter: the mover along its path, evenly"]',
+            "LEAN --> EXP",
+            'EXP --> WDR["WDR pair: a long capture, then a short one half their sum later; '
+            'the long one up to where it clips, channel by channel"]',
+            'WDR --> NR["noise filter: run over the frames before, '
+            'averaging only where little changed"]',
+            'NR --> FRONT["what stands nearer than the mover put back in front"]',
+            'FRONT --> GRAIN["the frame\'s grain put back where the smear took it"]',
+            'GRAIN --> OUT(["frame, in linear light"])',
+        ),
+        [
+            "jia",
+            "ben_ezra",
+            "liang",
+            "dubois",
+            "brailean",
+            "solhusvik",
+            "tursun",
+            "debevec",
+            "donoho",
+        ],
+    ),
     "OnScreenOverlay": (
         _flow(
             'WHAT["what is written: date and time, a name"] --> TEXT["5 by 7 face, '
             'whole pixels a dot, fitted to the frame"]',
             'MASKS["privacy masks: filled or reduced to blocks"] --> DRAW["drawn on code values"]',
+            'ZONES["analytics zones: an outline a few pixels wide, one colour each"] --> DRAW',
             "TEXT --> DRAW",
             'MASKS --> BOX["a box covered by 0.9 of its area is dropped"]',
             "DRAW --> OUT([frame])",

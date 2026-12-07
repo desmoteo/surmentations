@@ -20,6 +20,8 @@ flowchart TD
     LINE --> STAR["diffraction starburst: FFT of the aperture"]
     LINE --> RING["dispersion corona: radius scales with wavelength"]
     LINE --> CCTV["dome scratches, sensor smear, window ghost, IR leak"]
+    SRC --> FAN["a wiped dome's fan: each stroke's grooves a grating, a ray of spectra"]
+    SRC --> DUST["dust on the dome: a veil brightest towards the sun, coarse grains as the aperture's discs"]
     COAT["quarter-wave AR coating"] --> TINT["ghost tint = product of residual reflectances"]
     TINT --> GHOSTS
 ```
@@ -79,6 +81,89 @@ identifiable as surveillance footage largely by these:
     focused image, they print straight through any defocused highlight, and
     they mark out the cheap moulded asphericals these lenses use.
 
+11. **The fan a wiped dome throws.** A cloth drawn across an acrylic dome
+    leaves swaths of fine grooves, a few micrometres apart and nearly
+    parallel along each stroke. A scratch as wide as a few wavelengths
+    diffracts as a slit does, across its own length and further for longer
+    wavelengths, which is where the colour of a scratched surface in the
+    sun comes from (Werner et al. 2017); and the fine streaks a wiper or a
+    cloth leaves on glass act on a light behind them much as a grating
+    does. One groove alone spreads the light across itself to about
+    `wavelength / width` and colours it only weakly, since nothing of
+    its pattern but the scale goes with the wavelength. A swath of them is
+    a diffraction grating: it sends the sun's light off across the
+    grooves, each wavelength to its own angle
+    (`sin(theta) = m * wavelength / spacing`), so on the sensor the
+    source throws a ray of repeated spectra, and where the orders overlap,
+    the pale pinks and greens of a soap film.
+
+    The dome is far inside the lens's focus, so a pixel gathers the light
+    of the patch of dome it looks through, and what it has of the sun is
+    what the grooves there turn through the angle between the sun and the
+    direction it looks in. That whole angle is `theta`: a dome faces the
+    lens wherever the lens looks through it. (A flat window has one
+    normal, and its grooves obey
+    `spacing * (sin(theta_m) - sin(theta_i)) = m * wavelength` about it;
+    near the sun the two agree.) Past a right angle from the sun the dome
+    is in its own shadow, and up to there the light on it falls as the
+    cosine.
+
+    One stroke differs from the next in direction, so a wiped dome throws
+    a fan of rays. The strokes lie side by side over the whole dome, so
+    the fan is an even field of light and not bright rays with dark
+    between them. In spacing they differ by a tenth or so, and so does
+    one stroke across its width, which from the second order on is half
+    an order: what varies over the fan is its colour, in patches a few
+    degrees long, each ray in its own beside the next. Grooves all of one
+    spacing would lay the colours in arcs round the sun, and a wiped
+    window in the sun shows none. The colours are what a sensor
+    makes of them and not an eye: its three filters are narrower and its
+    red ends at the infrared-cut filter, which still tells the fourth
+    and fifth orders apart where an eye's wider channels have added them
+    up to a pale tint
+    (`sensor_rgb`). It needs no sun
+    in the picture: light from well outside the field of view is turned
+    into it, and a frame can be covered by the fan of a sun that is
+    nowhere in it.
+
+12. **Dust on the dome, lit by the sun.** A dome out of doors carries dust,
+    and each grain in the sun sends some of its light into the lens. This
+    is the second term of the image a dirty lens forms (Gu et al. 2009):
+    the scene, dimmed by what the layer absorbs, plus what the layer
+    gathers from the light outside the picture and sends in, both blurred
+    by the lens's defocus of a layer that close, `I = I0 (a * k) + Ia * k`.
+    Under an overcast sky the light gathered is the whole sky's and
+    `DirtSoil` draws it; under the sun it
+    is the sun's, from one direction, and it is drawn here.
+
+    A grain is centimetres from a lens focused at infinity, so it is not
+    imaged as a grain: it is the aperture's disc, `k`, its light spread
+    over a circle `aperture / distance` across, some degrees. Most dust
+    is too fine and too much to show singly and makes a milky veil that
+    takes the contrast out of the picture. The coarse grains show as
+    discs, soft and wide behind an open iris and small behind one stopped
+    down for the daylight. How many grains there are of each size falls
+    off as it does on any surface dust has settled on, by the
+    distribution cleanliness is specified with (IEST-STD-CC1246: the
+    number over a diameter `D` goes as `10^(-0.926 log10(D)^2)`).
+
+    A grain large against the wavelength sends half of what it scatters
+    forwards, into a lobe about `wavelength / diameter` wide, 6 degrees
+    for a grain of 5 micrometres, and the rest widely (Bohren and Huffman
+    1983; Dittman 2002 for dust on optics). So the veil is brightest
+    towards the sun and falls off round it, but none of the frame is free
+    of it. The sun need not be in the picture for this either.
+
+13. **Starbursts on the sun's glints.** Chrome, a mirror or a wet
+    windscreen shows the sun as a point in the picture: a small image of
+    it, far over the exposure. The lens spreads each of them as it spreads
+    the sun, and in daylight its iris is stopped well down, so each has
+    the iris's starburst, a spike thrown across every straight edge. There
+    is one iris, so every glint in a frame has the same spikes at the same
+    angles, which is how they are told from anything on the glinting
+    surface. They are found in the frame itself, as its small patches
+    clipped to white.
+
 ### A source outside the frame
 
 The sun does not have to be in the picture to flare it. A road camera looks
@@ -100,9 +185,27 @@ it, and one from a sun outside the frame, with no glare under it, was not
 visible at all. In linear light a ghost's brightness is its own, wherever
 it falls.
 
-Reference: Hullin et al. 2011, "Physically-Based Real-Time Lens Flare
-Rendering" (Eurographics/SIGGRAPH). This is a stylized, real-time-friendly
-approximation of that model, not a full wave-optics simulation.
+References:
+
+* Hullin, M., Eisemann, E., Seidel, H.-P., Lee, S. (2011). Physically-based
+  real-time lens flare rendering. ACM Transactions on Graphics 30(4). This
+  is a stylized, real-time-friendly approximation of that model, not a full
+  wave-optics simulation.
+* Werner, S., Velinov, Z., Jakob, W., Hullin, M. B. (2017). Scratch
+  iridescence: wave-optical rendering of diffractive surface structure.
+  ACM Transactions on Graphics 36(6). A scratch as a slit, its light
+  spread across it, and where the colours of many come from.
+* Gu, J., Ramamoorthi, R., Belhumeur, P., Nayar, S. (2009). Removing image
+  artifacts due to dirty camera lenses and thin occluders. ACM SIGGRAPH
+  Asia. The image a dirty lens forms: attenuation and gathered light, both
+  defocused.
+* Dittman, M. G. (2002). Contamination scatter functions for stray-light
+  analysis. Proc. SPIE 4774, 99-110; and IEST-STD-CC1246, Product
+  cleanliness levels: the sizes of the particles on a surface, as NIST's
+  SCATMECH library gives them.
+* Bohren, C. F., Huffman, D. R. (1983). Absorption and Scattering of Light
+  by Small Particles. Wiley. Diffraction by a particle large against the
+  wavelength.
 
 ## Parameters
 
@@ -133,6 +236,17 @@ approximation of that model, not a full wave-optics simulation.
 | `ir_leak_strength_range` | `(0.05, 0.3)` | its strength. A day/night camera swings its IR-cut filter out at night and silicon stays sensitive past 700 nm, so a hot source blooms magenta-red over a wider radius than the visible glare. |
 | `window_ghost_probability` | `0.35` | chance of a flat-window secondary ghost. |
 | `window_ghost_offset_range` | `(0.03, 0.14)` | its displacement as a fraction of the half-diagonal. A plane protective window reflects a few percent at each face and returns a faint displaced copy of the source — **not** on the source-to-centre line, since the offset comes from the window's thickness and tilt rather than from the optical axis. |
+| `wipe_fan_probability` | `0.3` | chance of the fan of coloured rays a wiped dome throws. A cloth leaves swaths of fine, nearly parallel grooves along each stroke, and a swath is a diffraction grating: it throws a ray across its grooves, one spectrum after another along it, paling to pinks and greens where they overlap. The strokes lie side by side, so the fan is an even field of light whose colour changes from ray to ray and every few degrees along one. It leaves the source both ways and reaches across the frame, from a sun inside it or well outside, as far as a right angle from the sun. |
+| `wipe_fan_strength_range` | `(0.04, 0.3)` | how much light the fan's bright rays add where the fan is in the frame, in linear light at an intensity of 1. A ray's first order is a few times that. |
+| `wipe_fan_spread_range_deg` | `(8.0, 40.0)` | how far the rays' directions spread either side of the fan's axis, in degrees: how much the strokes of the cloth differ in direction. The axis is drawn through a random point of the frame, so that the fan is in the picture. |
+| `wipe_groove_spacing_range_um` | `(2.5, 10.0)` | the spacing of the grooves a cloth leaves, in micrometres, drawn per call on a log scale; each stroke's is a tenth or so off it. It sets where the colours fall: green of the first order lies at `asin(0.54 / spacing)` off the source, 12 degrees at 2.5 um and 3 at 10, with the orders that much closer together. At 2.5 um a ray is two or three long spectra; at 5 and over it is patches of pink and green a few degrees long, paling to white past the sixth order. So the colour reaches as far from the sun as the grooves are fine: 60 degrees and more at 3 um, 20 at 10. |
+| `horizontal_fov_range_deg` | `(60.0, 100.0)` | the camera's field of view, drawn per call, which turns those angles into pixels and a sun's place past the frame's edge into how far off the axis it is. Where the scene's is known it is used in its place. |
+| `dust_scatter_probability` | `0.5` | chance the dome carries dust for the sun to light: a veil over the frame, brightest towards the sun, from a sun inside the frame or outside it. |
+| `dust_scatter_strength_range` | `(0.04, 0.3)` | how much light the dust adds where it is brightest in the frame, in linear light at an intensity of 1. |
+| `dust_grain_count_range` | `(200, 5000)` | how many grains coarse enough to show singly lie on the part of the dome the frame looks through, drawn per call on a log scale. The fine dust, which is most of it, is an even veil whatever this is; a few hundred coarse grains are faint separate discs over it, and a few thousand a mottle that carries a fifth of the light or more. |
+| `aperture_diameter_range_mm` | `(0.3, 2.5)` | the lens's entrance pupil, drawn per call. A grain is its disc: 2.5 mm, an open iris, spreads each over a twentieth of the frame's width, and 0.3 mm, an iris stopped down for the sun, over a hundred and fiftieth, a speckle. |
+| `glint_starburst_probability` | `0.5` | chance that the frame's glints, the sun's image in chrome and glass, each have the iris's starburst. They are the frame's own small patches clipped to white: a frame with none is left as it is. All have the spikes of the one iris, `aperture_blades_range`'s, at the angle the sun's own starburst has. White text burned into a frame is clipped and small as well, so a flare belongs before the overlay, as the lens is. |
+| `glint_starburst_strength_range` | `(0.15, 0.6)` | how much light the spikes add where they leave the largest glint, in linear light at an intensity of 1. A smaller glint's are fainter, and so shorter. |
 | `p` | `0.5` | probability that the transform is applied |
 
 ## Samples
@@ -145,10 +259,23 @@ Severity 1 to 5, left to right, from the severity gallery.
 | --- | --- | --- | --- | --- |
 | ![sun_flare 1](https://desmoteo.github.io/surmentations/examples/sun_flare_0.webp) | ![sun_flare 2](https://desmoteo.github.io/surmentations/examples/sun_flare_1.webp) | ![sun_flare 3](https://desmoteo.github.io/surmentations/examples/sun_flare_2.webp) | ![sun_flare 4](https://desmoteo.github.io/surmentations/examples/sun_flare_3.webp) | ![sun_flare 5](https://desmoteo.github.io/surmentations/examples/sun_flare_4.webp) |
 
+`wiped_dome`
+
+| 1 | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- |
+| ![wiped_dome 1](https://desmoteo.github.io/surmentations/examples/wiped_dome_0.webp) | ![wiped_dome 2](https://desmoteo.github.io/surmentations/examples/wiped_dome_1.webp) | ![wiped_dome 3](https://desmoteo.github.io/surmentations/examples/wiped_dome_2.webp) | ![wiped_dome 4](https://desmoteo.github.io/surmentations/examples/wiped_dome_3.webp) | ![wiped_dome 5](https://desmoteo.github.io/surmentations/examples/wiped_dome_4.webp) |
+
 ## References
 
 - Hullin, M., Eisemann, E., Seidel, H.-P. and Lee, S. (2011). Physically-based real-time lens flare rendering. *ACM Transactions on Graphics* 30(4) (SIGGRAPH). [doi:10.1145/1964921.1965003](https://doi.org/10.1145/1964921.1965003)
 - Talvala, E.-V., Adams, A., Horowitz, M. and Levoy, M. (2007). Veiling glare in high dynamic range imaging. *ACM Transactions on Graphics* 26(3) (SIGGRAPH). [doi:10.1145/1275808.1276424](https://doi.org/10.1145/1275808.1276424)
+- Born, M. and Wolf, E. (1999). *Principles of Optics*, 7th edition. Cambridge University Press. [doi:10.1017/CBO9781139644181](https://doi.org/10.1017/CBO9781139644181)
+- Werner, S., Velinov, Z., Jakob, W. and Hullin, M. B. (2017). Scratch iridescence: wave-optical rendering of diffractive surface structure. *ACM Transactions on Graphics* 36(6), 207. [doi:10.1145/3130800.3130840](https://doi.org/10.1145/3130800.3130840)
+- Jiang, J., Liu, D., Gu, J. and Süsstrunk, S. (2013). What is the space of spectral sensitivity functions for digital color cameras? *IEEE Workshop on Applications of Computer Vision (WACV)*, 168-179. [doi:10.1109/WACV.2013.6475015](https://doi.org/10.1109/WACV.2013.6475015)
+- Gu, J., Ramamoorthi, R., Belhumeur, P. and Nayar, S. (2009). Removing image artifacts due to dirty camera lenses and thin occluders. *ACM Transactions on Graphics* 28(5) (SIGGRAPH Asia). [doi:10.1145/1661412.1618490](https://doi.org/10.1145/1661412.1618490)
+- Dittman, M. G. (2002). Contamination scatter functions for stray-light analysis. *Proceedings of SPIE* 4774, 99-110. [doi:10.1117/12.481666](https://doi.org/10.1117/12.481666)
+- IEST-STD-CC1246, Product cleanliness levels: the particle size distribution, as the NIST SCATMECH library documents it. [link](https://pages.nist.gov/SCATMECH/docs/sizedistribution.htm)
+- Bohren, C. F. and Huffman, D. R. (1983). *Absorption and Scattering of Light by Small Particles*. Wiley. [doi:10.1002/9783527618156](https://doi.org/10.1002/9783527618156)
 
 ---
 

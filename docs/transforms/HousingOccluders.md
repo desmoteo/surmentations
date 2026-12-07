@@ -73,7 +73,7 @@ flight; this transform is what has settled on the dome.
 | `web_radius_range` | `(0.06, 0.3)` | web radius as a fraction of the image diagonal. |
 | `defocus_range` | `(0.01, 0.045)` | blur radius as a fraction of the diagonal. Large by construction — anything sitting on the housing is centimetres from a lens focused metres away, so this is not a softening but the dominant transformation of the shape. |
 | `opacity_range` | `(0.5, 0.95)` | how much light the occluder blocks. |
-| `glow_range` | `(0.0, 1.6)` | how brightly the occluder is lit from behind by the camera's own IR illuminator. 0 is daylight and they silhouette dark; high values are the night case, where the ring lights them far more strongly than the scene and they glow. |
+| `glow_range` | `(0.0, 0.0)` | how brightly the occluder is lit from behind by the camera's own IR illuminator. 0 is daylight and they silhouette dark, which is the default, as it is for everything else that sits on the housing: a frame is not lit by the ring unless it was made a night under one. High values are that night case, where the ring lights them far more strongly than the scene and they glow; 0.6 to 1.6 is what the pipelines give an infrared frame. |
 | `p` | `0.5` | probability that the transform is applied |
 
 ## Samples

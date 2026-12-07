@@ -33,13 +33,16 @@ from surmentations.camera import (
     AnalogVideoArtifacts,
     CameraVibration,
     DemosaicArtifacts,
+    EdgeEnhancement,
     ExposureTransient,
     IrCutFilterFault,
+    MountShift,
     NightColorMode,
     NightIrMode,
     OnScreenOverlay,
     RollingShutter,
     SensorNoise,
+    SubjectMotion,
     TemporalDenoiseArtifacts,
     TransmissionFaults,
     VideoCodecArtifacts,
@@ -74,6 +77,7 @@ TRANSFORMS = {
         NightInsects, GroundFog, LocalPlumes, HeatShimmer, IrDomeGlare, FrostOnGlass,
         SnowOnHousing, LensTamper, FoliageIntrusion, FocusShift, IrCutFilterFault,
         DemosaicArtifacts, CameraVibration, AnalogVideoArtifacts, OnScreenOverlay,
+        EdgeEnhancement, SubjectMotion, MountShift,
     )
 }
 

@@ -38,9 +38,13 @@ SEEDS = 8
 SKIP = {
     "video_codec",
     "transmission_faults",
+    "sub_stream",
     # Acts only on the lights in a frame. The gallery shows it over a night
     # street; over this daylit photograph it rightly does nothing.
     "source_glare",
+    # Acts only on what the scene's labels say can move. The gallery draws
+    # it with a provider that reads them; this file's provider has none.
+    "subject_motion",
 }
 
 REFERENCE_IMAGE = Path(__file__).resolve().parents[2] / "docs" / "examples" / "reference.webp"

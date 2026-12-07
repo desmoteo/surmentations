@@ -207,7 +207,8 @@ drawn.
 
 A reduced version of the importable pipeline, to show its shape: two
 lighting states where that has three, one strength of rain and one of fog,
-no insects, webs or shimmer, and no reading of the frame.
+no insects, webs or shimmer, nothing of what moved, a codec at one quality
+by day and night, and no reading of the frame.
 
 ```python
 import albumentations as A
@@ -215,8 +216,8 @@ from surmentations.atmosphere import RandomFog, RandomRain, RandomSnow
 from surmentations.atmosphere.night_fog import NightFog
 from surmentations.atmosphere.night_rain import NightRain
 from surmentations.camera import (
-    AcFlicker, ExposureTransient, NightIrMode, RollingShutter, SensorNoise,
-    TemporalDenoiseArtifacts, VideoCodecArtifacts, WdrToneMapping,
+    AcFlicker, EdgeEnhancement, ExposureTransient, NightIrMode, RollingShutter,
+    SensorNoise, TemporalDenoiseArtifacts, VideoCodecArtifacts, WdrToneMapping,
 )
 from surmentations.lens import DirtSoil, HousingOccluders, SunFlare, WaterDroplets
 from surmentations.presets import rebalanced, weather_shares
@@ -303,6 +304,8 @@ def _stream(lit_by_mains, codec_p, infrared=False):
         ExposureTransient(p=0.05),
         WdrToneMapping(p=0.30),
         TemporalDenoiseArtifacts(p=0.8 if lit_by_mains else 0.2),
+        # Sharpening, after the noise reducer it would otherwise undo.
+        EdgeEnhancement(p=0.5),
         # Transmission, last: it acts on the finished picture.
         VideoCodecArtifacts(p=codec_p),
     ]
@@ -427,13 +430,18 @@ The importable `surveillance`, over 3000 draws, recorded with
 | A web given an infrared night without snow | 11% | 10% |
 | Heat shimmer given dry air over a dry road by day | 14% | 12% |
 | Insects or a web by day or in a night in colour; insects with rain, fog or snow; a web with snow; shimmer at night or with anything on the ground or in the air | **0** | impossible |
-| Effects per frame | mean 3.2, variance 3.0 | independent draws |
-| Frames left untouched | 3.2% | |
+| What moved shows the camera's timing, given a night | 51% | 0.5 |
+| The same, by day | 10% | 0.1 |
+| Sharpening, in any light | 52% | 0.5 |
+| Effects per frame | mean 4.1, variance 3.9 | independent draws |
+| Frames left untouched | 1.4% | |
 
-The rows for insects, webs and shimmer, and the last two, were measured
-when the three were added, in November 2026. Without them the pipeline as
-it now stands draws 3.1 effects a frame, variance 2.9, and leaves 3.9% of
-frames untouched.
+The rows for insects, webs and shimmer were measured when the three were
+added, in November 2026, and the last five in December, over another 3000
+draws, when what moved and the sharpening were. Before those two the
+pipeline drew 3.2 effects a frame, variance 3.0, and left 3.2% of frames
+untouched. What moved counts as drawn wherever the transform fired; on a
+provider with no labels it then changes nothing.
 
 ## What is drawn together
 
@@ -486,6 +494,7 @@ glass on a cold clear night, and a wind that slants the rain and shakes the
 mount at once. The transforms exist (`FrostOnGlass`, `CameraVibration`);
 neither has a place in the pipeline yet.
 
+
 ### Insects, webs and heat shimmer
 
 Three more things go with a state, as water on the glass does, each at
@@ -533,6 +542,68 @@ the sun is out four days in ten, in half the year, for the middle of the
 day. The pipeline has no season, only the weather: snow stands for
 winter, and a dry winter night is given insects at the year's average.
 For a site and a season of your own, set the three.
+
+### The camera's timing, its sharpening and its stream
+
+Five more things belong to the camera's own chain and not to a state of
+the weather. Each is an argument, with the odds it has unless given:
+
+| Drawn | Where | How often | Why that often |
+| --- | --- | --- | --- |
+| What moved, as the camera's timing shows it (`SubjectMotion`) | first of the sensor's stages, before anything moves pixels | `motion`, 0.5 of night frames; a fifth of that by day | After dark a camera opens its shutter or raises its gain, and which it does first is a setting: about half are left to open the shutter. It follows the transform that made the night, whose sensor noise is already in the frame, and puts that grain back wherever it smears |
+| Sharpening (`EdgeEnhancement`) | after the noise reducer, before the overlay and the codec | `sharpening`, 0.5 in any light | Every camera sharpens; at the level it ships at, about half outline an edge |
+| A sub-stream (`VideoCodecArtifacts`) | in the codec stage | `substream`, 0.25 of re-encoded frames | Analytics is often fed the sub-stream; for one deployment it is 0 or 1 |
+| A bit budget (`VideoCodecArtifacts`) | in the codec stage | every re-encoded night frame | A camera's stream has a bitrate, and at night the noise spends it |
+| The camera off its aim (`MountShift`) | first of all, before the frame is read | `mount_shift`, 0 | Where a camera points is a property of its site |
+
+**What moved is drawn by the light.** At night the shutter is two severity
+levels slower than the pipeline's own, as the sensor's noise is two levels
+up and for the same reason: at level 1, a forty-fifth to a fifteenth of a
+second. By day it is a daylight shutter, a two-thousandth to a
+hundred-and-twentieth, which smears nothing, and what is left to show is a
+WDR pair's two moments. The transform's WDR pair is drawn at `wdr` and its
+noise filter at the noise reducer's own odds, since they are the same two
+settings of the same camera; the three are still separate draws, so a
+frame can show a WDR ghost without WDR's halos. It acts on the vehicles
+and people of the scene's labels and draws which of them move: on a
+provider with depth alone it does nothing and costs nothing. It comes
+before `RollingShutter`, which moves pixels and after which the provider
+would be asked about a frame it has never seen.
+
+**The night's stream is on a budget.** By day a frame is re-encoded at a
+quality drawn from the severity's range. At night it is given bits, 0.2 to
+0.8 a pixel at severity 1 (a keyframe of a 1080p stream at 2 to 4 Mbit/s)
+down to 0.03 to 0.12 at severity 5, and is encoded at the finest quality
+that fits. The night's noise is in the frame by then, and an encoder pays
+for noise as for detail, so a night frame comes out coarser than a day
+frame of the same stream: which is what a fixed bitrate does to a camera
+after dark. It costs four or five more encodes on those frames, about one
+in fifteen at the default `codec`; with PyAV that is tens of milliseconds,
+through the `ffmpeg` binary most of a second.
+
+**A quarter of re-encoded frames are a sub-stream's**, a third to six
+tenths of the size each way, reduced before encoding and enlarged after.
+A fleet's analytics reads one stream or the other: set `substream` to 1 or
+to 0 for yours.
+
+**The aim is left alone.** `MountShift` is in neither pipeline unless
+`mount_shift` is raised. A camera's aim does not vary from frame to frame;
+it is what one model per site is tuned to, and what a model for many sites
+has to be shown. And a re-aimed frame is another frame to the provider: it
+is read anew, so readings kept on disk for the photograph, or handed over
+with `remember`, do not serve it, and a loader that runs no network has
+nothing to read it with. Raised, it comes first, and the frame is read
+once, as shifted.
+
+**The sun on a dirty dome** needed no place of its own: the fan of a wiped
+dome and the veil of its dust are `SunFlare`'s, and are drawn with it, on
+the dry daylit frames that can have a sun, more often and more strongly
+with `severity`. So are the iris's spikes on the sun's glints, on half of
+those frames (`glint_starburst_probability`), where the frame has small
+patches clipped to white for them to stand on.
+
+The odds are estimates. They are where no survey of fleets was found to
+take them from, and each is one argument away from yours.
 
 ## Cost
 
@@ -597,6 +668,22 @@ The camera's settings are also drawn nearer to how often they are on: wide
 dynamic range on 0.30 of frames (it was 0.12) and the noise reducer on 0.8
 of night frames (0.30). Together they are 6 to 7 ms of the 39, and both
 are arguments (`wdr`, `denoise`).
+
+The stages added in December 2026 are not in the figures above, which
+were not measured again: the machine ran a fifth slower on the day and
+unevenly, so these are each stage's own cost at 512 px, to within that.
+Sharpening is 2 to 5 ms a call, on half the frames. A sun flare costs 3 ms
+more a call for its fan and its dust, on six frames in a hundred. What
+moved costs by what the provider reads: on depth alone it finds nothing to
+move and returns in a tenth of a millisecond; with labels, on the
+reference scene, which has some sixty vehicles in it, a night call is
+50 ms on average and a day call 21, on 23 and 5 frames in a hundred, about
+13 ms a frame. A night call is a fifth cheaper than it was when vehicles
+were sent across the view as often as along it, a vehicle on its road
+moving fewer pixels as most cameras see roads; a day call is 3 ms dearer
+for reading each vehicle's course and measuring the frame's grain. That is
+the costliest of the additions, and `motion=0` takes it out. The night's bit budget and the sub-stream are in the codec
+stage, which `codec=0.0` leaves out here as before.
 
 ### With a provider that reads the scene
 

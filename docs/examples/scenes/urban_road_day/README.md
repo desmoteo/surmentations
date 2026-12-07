@@ -107,6 +107,10 @@ at each photograph at the size it was taken at, not at the reduced frame.
 | --- | --- |
 | ![`night_color` without](https://desmoteo.github.io/surmentations/examples/scenes/urban_road_day/effects/night_color.webp) | ![`night_color` with](https://desmoteo.github.io/surmentations/examples/scenes/urban_road_day/aware/night_color.webp) |
 
+| `subject_motion` without | `subject_motion` with |
+| --- | --- |
+| ![`subject_motion` without](https://desmoteo.github.io/surmentations/examples/scenes/urban_road_day/effects/subject_motion.webp) | ![`subject_motion` with](https://desmoteo.github.io/surmentations/examples/scenes/urban_road_day/aware/subject_motion.webp) |
+
 ## The other effects at severity 3
 
 One representative draw each: the median of seven by how much the frame changed.
@@ -147,6 +151,14 @@ These do not read the scene, and are the same with either provider.
 | camera_vibration | on_screen_overlay | night_foliage |
 | --- | --- | --- |
 | ![camera_vibration](https://desmoteo.github.io/surmentations/examples/scenes/urban_road_day/effects/camera_vibration.webp) | ![on_screen_overlay](https://desmoteo.github.io/surmentations/examples/scenes/urban_road_day/effects/on_screen_overlay.webp) | ![night_foliage](https://desmoteo.github.io/surmentations/examples/scenes/urban_road_day/effects/night_foliage.webp) |
+
+| edge_enhancement | mount_shift | wiped_dome |
+| --- | --- | --- |
+| ![edge_enhancement](https://desmoteo.github.io/surmentations/examples/scenes/urban_road_day/effects/edge_enhancement.webp) | ![mount_shift](https://desmoteo.github.io/surmentations/examples/scenes/urban_road_day/effects/mount_shift.webp) | ![wiped_dome](https://desmoteo.github.io/surmentations/examples/scenes/urban_road_day/effects/wiped_dome.webp) |
+
+| sub_stream |  |  |
+| --- | --- | --- |
+| ![sub_stream](https://desmoteo.github.io/surmentations/examples/scenes/urban_road_day/effects/sub_stream.webp) |  |  |
 
 Not rendered: `night_fog`, `source_glare` — it acts on artificial lights at night, and this is a daylit scene.
 

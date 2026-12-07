@@ -71,6 +71,10 @@ at each photograph at the size it was taken at, not at the reduced frame.
 | --- | --- |
 | ![`night_color` without](https://desmoteo.github.io/surmentations/examples/scenes/parking_garage/effects/night_color.webp) | ![`night_color` with](https://desmoteo.github.io/surmentations/examples/scenes/parking_garage/aware/night_color.webp) |
 
+| `subject_motion` without | `subject_motion` with |
+| --- | --- |
+| ![`subject_motion` without](https://desmoteo.github.io/surmentations/examples/scenes/parking_garage/effects/subject_motion.webp) | ![`subject_motion` with](https://desmoteo.github.io/surmentations/examples/scenes/parking_garage/aware/subject_motion.webp) |
+
 ## The other effects at severity 3
 
 One representative draw each: the median of seven by how much the frame changed.
@@ -104,11 +108,15 @@ These do not read the scene, and are the same with either provider.
 | --- | --- | --- |
 | ![analog_video](https://desmoteo.github.io/surmentations/examples/scenes/parking_garage/effects/analog_video.webp) | ![focus_shift](https://desmoteo.github.io/surmentations/examples/scenes/parking_garage/effects/focus_shift.webp) | ![camera_vibration](https://desmoteo.github.io/surmentations/examples/scenes/parking_garage/effects/camera_vibration.webp) |
 
-| on_screen_overlay |  |  |
+| on_screen_overlay | edge_enhancement | mount_shift |
 | --- | --- | --- |
-| ![on_screen_overlay](https://desmoteo.github.io/surmentations/examples/scenes/parking_garage/effects/on_screen_overlay.webp) |  |  |
+| ![on_screen_overlay](https://desmoteo.github.io/surmentations/examples/scenes/parking_garage/effects/on_screen_overlay.webp) | ![edge_enhancement](https://desmoteo.github.io/surmentations/examples/scenes/parking_garage/effects/edge_enhancement.webp) | ![mount_shift](https://desmoteo.github.io/surmentations/examples/scenes/parking_garage/effects/mount_shift.webp) |
 
-Not rendered: `sun_flare`, `rain`, `snow`, `cast_shadows`, `night_rain`, `night_snow`, `wet_ground`, `snow_cover`, `frost_on_glass`, `snow_on_housing`, `foliage_intrusion`, `ground_fog`, `night_foliage` — the scene is under a roof.
+| sub_stream |  |  |
+| --- | --- | --- |
+| ![sub_stream](https://desmoteo.github.io/surmentations/examples/scenes/parking_garage/effects/sub_stream.webp) |  |  |
+
+Not rendered: `sun_flare`, `rain`, `snow`, `cast_shadows`, `night_rain`, `night_snow`, `wet_ground`, `snow_cover`, `frost_on_glass`, `snow_on_housing`, `foliage_intrusion`, `ground_fog`, `night_foliage`, `wiped_dome` — the scene is under a roof.
 
 Not rendered: `night_fog`, `source_glare` — it acts on artificial lights at night, and this is a daylit scene.
 

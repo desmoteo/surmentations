@@ -435,13 +435,15 @@ are in [`road_surface.md`](road_surface.md): the lamps' light on fog, rain
 and snow (`lamp_cone_range`), a night in colour (`NightColorMode`), and
 what sends an infrared illuminator's light back
 (`retroreflector_range`). The other six are below, in the order they were
-judged worth doing, with what each would reuse. None is started.
+judged worth doing, with what each would reuse. The third has since been
+built, as `MountShift`, which also takes a longer lens; the rest are not
+started.
 
 | # | Scenario | What it would draw | Reuses | Size |
 | --- | --- | --- | --- | --- |
 | 1 | **Light from outside the frame** | The sweep of a passing car's headlamps over road and walls from traffic the frame does not show; the blue and red of an emergency vehicle's strobes | The ground's plane, the structure label, `headlamp_light` | medium |
 | 2 | **Blinding by oncoming headlamps** | Veiling glare and sensor bloom round the lamps of vehicles seen from the front, with the exposure pulled down for them so that a plate or a pedestrian beside them is lost | Vehicle facing and lamp places; `SourceGlare`, `ExposureTransient` | small |
-| 3 | **Mount slip** | The camera knocked a few degrees off its aim or its level by wind or a ladder, reprojected as a rotation is | The camera's geometry alone, no network | small |
+| 3 | **Mount slip**, built as `MountShift` | The camera knocked a few degrees off its aim or its level by wind or a ladder, reprojected as a rotation is | The camera's geometry alone, no network | small |
 | 4 | **Flooding** | Standing water to a depth in metres: wheels hidden to that height, the scene mirrored in it | The ground's plane, the camera's height, the wet road's mirror | medium |
 | 5 | **Winter on vehicles** | Number plates and lamps packed with snow or mud; the plume of a cold exhaust behind each running car; the sun's glint off a windscreen | Plates and lamps from the reader, vehicle facing, `LocalPlumes` | medium |
 | 6 | **Season** | A camera trained in summer and used in winter: trees without leaves, dry or autumn vegetation | The vegetation labels | large, and the least physical |
@@ -481,6 +483,29 @@ and the model, with the tests naming what would show it wrong.
 built on. None of them, and none of the eight above from entry 6 on, has
 been given a place in the ready-made pipelines: that needs a probability
 for each, which is a decision about a deployment and not about physics.
+
+Three more came of an audit against a review of where detectors fail on
+fixed cameras, in December 2026: `EdgeEnhancement`, `SubjectMotion` and
+`MountShift`, with the fan of a wiped dome in `SunFlare`, a bit budget and
+a sub-stream in `VideoCodecArtifacts`, and analytics zones in
+`OnScreenOverlay`. [`cctv_failure_coverage.md`](cctv_failure_coverage.md)
+is the audit: every cause, what draws it, and what is left out.
+
+`SubjectMotion` goes back on something this library had declined. The
+noise filter's trails, a slow shutter's smear and WDR's double image all
+need to know what moved and how far, which a photograph does not say, and
+`TemporalDenoiseArtifacts` and `RollingShutter` each say so and stop
+there. `SubjectMotion` draws the motion: it takes the scene's labels for
+what could move, and for each whether it does and how fast, from ranges.
+That is an invention and the module says so, with what keeps it honest:
+which way a vehicle goes is read and not drawn, along its road or its own
+length and the way its lamps say, since a car smeared across itself is in
+no footage; the distance in pixels is geometry; the light is conserved;
+what stands in front of a mover stays in front; a noisy frame's grain is
+put back over the smear; and the noise filter is run as a camera runs it,
+so that it trails only what a real one would. Its WDR is a staggered sensor's as Solhusvik et al. (2013)
+describe it, and the pipelines draw it: at night half the time, by day a
+tenth ([`pipelines.md`](pipelines.md)).
 
 ## Considered and rejected
 

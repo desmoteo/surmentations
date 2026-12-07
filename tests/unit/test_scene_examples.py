@@ -164,13 +164,13 @@ def test_effects_are_left_out_where_they_do_not_apply() -> None:
     assert {e for e in EFFECTS if _why_not(e, far)} == {"night_fog", "source_glare"}
     assert {e for e in EFFECTS if _why_not(e, night)} == {
         "sun_flare", "cast_shadows", "fog", "ir_cut_filter_fault", "heat_shimmer",
-        "night_color",
+        "night_color", "wiped_dome",
     }  # fmt: skip
     assert {e for e in EFFECTS if _why_not(e, indoors)} == {
         "sun_flare", "cast_shadows", "rain", "snow", "night_rain", "night_snow",
         "night_fog", "source_glare", "wet_ground", "snow_cover",
         "frost_on_glass", "snow_on_housing", "foliage_intrusion", "night_foliage", "ground_fog",
-        "heat_shimmer",
+        "heat_shimmer", "wiped_dome",
     }  # fmt: skip
 
 

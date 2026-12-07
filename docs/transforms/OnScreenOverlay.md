@@ -1,6 +1,6 @@
 # `OnScreenOverlay`
 
-> A timestamp, a camera name and privacy masks drawn over the frame.
+> A timestamp, a camera name, privacy masks and analytics zones drawn over the frame.
 
 | | |
 | --- | --- |
@@ -16,6 +16,7 @@
 flowchart TD
     WHAT["what is written: date and time, a name"] --> TEXT["5 by 7 face, whole pixels a dot, fitted to the frame"]
     MASKS["privacy masks: filled or reduced to blocks"] --> DRAW["drawn on code values"]
+    ZONES["analytics zones: an outline a few pixels wide, one colour each"] --> DRAW
     TEXT --> DRAW
     MASKS --> BOX["a box covered by 0.9 of its area is dropped"]
     DRAW --> OUT([frame])
@@ -44,6 +45,12 @@ What is modelled is what such overlays look like and where they are:
   recorders use, and a channel or site name in another corner.
 * **Privacy masks**: rectangles filled with black or grey, or reduced to
   coarse blocks.
+* **Analytics zones**: the outlines a camera's video analytics draws of what
+  it was configured to watch, an intrusion area as a four-sided figure laid
+  on the ground or a tripwire as a line across a path, a few pixels wide in
+  one saturated colour each. They lie over the part of the scene the
+  analytics is for, which is the part a detector downstream is asked about
+  too.
 
 **Who draws it decides where in the chain it goes.** A camera burns its
 overlay in before it encodes the stream, so the lettering is compressed
@@ -70,6 +77,8 @@ light.
 | `privacy_mask_count_range` | `(0, 2)` | how many rectangles are blanked. |
 | `privacy_mask_size_range` | `(0.06, 0.3)` | each one's width and height, as fractions of the frame's. |
 | `hidden_box_coverage` | `0.9` | a box with at least this share of its area under privacy masks is dropped. Above 1, none are. |
+| `analytics_zone_probability` | `0.2` | chance the frame carries the outlines of a video analytics' zones: intrusion areas and tripwires. |
+| `analytics_zone_count_range` | `(1, 3)` | how many, when it does. |
 | `drawn_by` | `'camera'` | `"camera"`, burned in before the stream is encoded, or `"recorder"`, drawn on the decoded picture. Decides where `physical_order` puts the transform. |
 | `p` | `0.5` | probability that the transform is applied |
 

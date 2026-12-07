@@ -1,6 +1,6 @@
 # `CastShadows`
 
-> Hard-edged cast shadows on upward-facing surfaces.
+> Hard-edged cast shadows on upward-facing surfaces and on what stands on them.
 
 | | |
 | --- | --- |
@@ -54,6 +54,16 @@ on upward-facing surfaces, and it cannot land on the sky. The upward-facing
 term already recovered from the depth map for snow accumulation is exactly the
 right quantity, so it is reused — the two effects ask the same geometric
 question and only differ in what they do with the answer.
+
+**And on what stands on them.** A car parked where a tree's shadow lies is
+in the shadow too: the shadow is a volume of unlit air over the dark patch,
+and what stands in the patch stands in it. Left out, every vehicle in a
+shadow is a sunlit cut-out with a rim of sunlit road round it, the rim
+being where the depth map's edge gives the road no direction to face. So a
+thing that stands on shadowed ground, at its foot's distance and within a
+few metres over it, takes its ground's shadow, column by column
+(`on_what_stands`): exact for a shadow much larger than the thing,
+and a fair account of one that climbs a wall.
 
 Penumbra: the sun is a disc of about half a degree, not a point, so a shadow
 edge is not sharp. Its softness grows with the distance between the occluder

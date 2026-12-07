@@ -95,6 +95,10 @@ at each photograph at the size it was taken at, not at the reduced frame.
 | --- | --- |
 | ![`local_plumes` without](https://desmoteo.github.io/surmentations/examples/scenes/street_night/effects/local_plumes.webp) | ![`local_plumes` with](https://desmoteo.github.io/surmentations/examples/scenes/street_night/aware/local_plumes.webp) |
 
+| `subject_motion` without | `subject_motion` with |
+| --- | --- |
+| ![`subject_motion` without](https://desmoteo.github.io/surmentations/examples/scenes/street_night/effects/subject_motion.webp) | ![`subject_motion` with](https://desmoteo.github.io/surmentations/examples/scenes/street_night/aware/subject_motion.webp) |
+
 ## The other effects at severity 3
 
 One representative draw each: the median of seven by how much the frame changed.
@@ -132,11 +136,15 @@ These do not read the scene, and are the same with either provider.
 | --- | --- | --- |
 | ![analog_video](https://desmoteo.github.io/surmentations/examples/scenes/street_night/effects/analog_video.webp) | ![focus_shift](https://desmoteo.github.io/surmentations/examples/scenes/street_night/effects/focus_shift.webp) | ![camera_vibration](https://desmoteo.github.io/surmentations/examples/scenes/street_night/effects/camera_vibration.webp) |
 
-| on_screen_overlay | night_foliage |  |
+| on_screen_overlay | night_foliage | edge_enhancement |
 | --- | --- | --- |
-| ![on_screen_overlay](https://desmoteo.github.io/surmentations/examples/scenes/street_night/effects/on_screen_overlay.webp) | ![night_foliage](https://desmoteo.github.io/surmentations/examples/scenes/street_night/effects/night_foliage.webp) |  |
+| ![on_screen_overlay](https://desmoteo.github.io/surmentations/examples/scenes/street_night/effects/on_screen_overlay.webp) | ![night_foliage](https://desmoteo.github.io/surmentations/examples/scenes/street_night/effects/night_foliage.webp) | ![edge_enhancement](https://desmoteo.github.io/surmentations/examples/scenes/street_night/effects/edge_enhancement.webp) |
 
-Not rendered: `sun_flare`, `cast_shadows` — it needs the sun, and the scene is at night.
+| mount_shift | sub_stream |  |
+| --- | --- | --- |
+| ![mount_shift](https://desmoteo.github.io/surmentations/examples/scenes/street_night/effects/mount_shift.webp) | ![sub_stream](https://desmoteo.github.io/surmentations/examples/scenes/street_night/effects/sub_stream.webp) |  |
+
+Not rendered: `sun_flare`, `cast_shadows`, `wiped_dome` — it needs the sun, and the scene is at night.
 
 Not rendered: `fog` — it is the daylight model, an even veil lit by the sky. `night_fog` is fog lit by the lamps.
 

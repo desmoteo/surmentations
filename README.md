@@ -45,6 +45,10 @@ than exposed.
   things a provider can work out besides depth: what each pixel is, how
   the camera is mounted, and which end of each vehicle is seen. What they change in each effect, how the geometry
   is estimated and how far to trust it.
+- **[`docs/cctv_failure_coverage.md`](docs/cctv_failure_coverage.md)** —
+  the known causes of detector failure on fixed cameras, one by one, with
+  the transform and the parameter that draws each, and what is not covered.
+  Start here to choose effects for a deployment's problem.
 - **[`docs/physical_review.md`](docs/physical_review.md)** — a critical audit
   of whether the implementation lives up to that, including where it did not.
 - **[`optimizations.md`](optimizations.md)** — where the CPU time actually
@@ -353,7 +357,7 @@ parameters, samples and references. The tables here are the overview.
 | [`NightRain`](docs/transforms/NightRain.md) | Rain lit by the camera's **own infrared illuminator**, brightness falling as 1/z² from the lamp. The one case where rain reads as streaks rather than haze — see [`docs/rain_visibility.md`](docs/rain_visibility.md). Needs no depth, so it runs on CPU | no |
 | [`NightSnow`](docs/transforms/NightSnow.md) | Snow lit by the camera's own illuminator: each flake's brightness is set by *its* distance from the lamp, not by the scene behind it. `RandomSnow` before `NightIrMode` loses its flakes over anything distant; this is what puts them back. Needs no depth | no |
 | [`NightFog`](docs/transforms/NightFog.md) | Fog lit by the lamps in the frame: everything fades with distance into a veil as bright and as coloured as the light around it, brightest near the lamps, and each lamp gets a halo. With the illuminator on, an even wall of backscatter across the beam | yes |
-| [`CastShadows`](docs/transforms/CastShadows.md) | Shadows of people, vehicles and foliage on upward-facing surfaces, all thrown by one sun — a classic false-positive source. A loss of the direct beam, so texture survives and the shadow is bluer | yes |
+| [`CastShadows`](docs/transforms/CastShadows.md) | Shadows of people, vehicles and foliage on upward-facing surfaces and on whatever stands on them, all thrown by one sun — a classic false-positive source. A loss of the direct beam, so texture survives and the shadow is bluer | yes |
 | [`GroundFog`](docs/transforms/GroundFog.md) | A layer of fog on the ground: extinction falling exponentially with height, integrated in closed form along each pixel's ray from the camera's height to the point's, so the road is veiled and the roofs stand clear, the horizon closes and the sky above it does not; in banks and wisps laid out on the ground plane | yes |
 | [`LocalPlumes`](docs/transforms/LocalPlumes.md) | Steam and exhaust: plumes standing at points of the scene, sized by metres at that distance, widening and thinning as they rise, leaning with the wind, shaded underneath by their own depth, and hiding only what is behind them | yes |
 | [`HeatShimmer`](docs/transforms/HeatShimmer.md) | Turbulent air over a long path, from the theory of seeing: each pixel moved by a smooth random field scaled to the tilt `2.91 D^(-1/3) Cn2 L` and blurred by `λ/r0`. Nothing over a street's length, which is the correct answer | yes |
@@ -365,7 +369,7 @@ parameters, samples and references. The tables here are the overview.
 | --- | --- | --- |
 | [`WaterDroplets`](docs/transforms/WaterDroplets.md) | Water on the glass of a camera focused far beyond it: every drop a lobe of one refracting surface, so drops merge; large drops individually shaped — lopsided and bottom-heavy when pinned, and as runners anything from a blunt slug to a head trailing a thread that breaks into beads; sharpness set by the lens aperture, not chosen; condensation as scattering of the scene's own light; lit by the infrared ring at night | no |
 | [`DirtSoil`](docs/transforms/DirtSoil.md) | Grime as a *scattering* layer, not paint, with per-deposit albedos from grey dust through yellow pollen to brown spray. Lit from the whole hemisphere in front of the glass, so it glows under a sky the camera is not looking at; patches over an even film of settled dust | no |
-| [`SunFlare`](docs/transforms/SunFlare.md) | Veiling glare, halo, coating-tinted ghost chain, diffraction starburst, dispersion corona, plus CCTV-specific dome scratches, smear and IR leak. The sun may be just outside the frame, leaving only its ghosts on the road | no |
+| [`SunFlare`](docs/transforms/SunFlare.md) | Veiling glare, halo, coating-tinted ghost chain, diffraction starburst, dispersion corona, plus CCTV-specific dome scratches, smear and IR leak. The sun may be just outside the frame, leaving only its ghosts on the road. A dome that has been wiped throws a fan of coloured light across the frame: each stroke's grooves are a diffraction grating, a ray is one spectrum after another at the true angle off the sun, and the rays lie side by side as an even field patched pink and green, as a sensor's filters show it. Dust on the dome, lit by the sun, is a milky veil brightest towards it, with the coarse grains as the aperture's discs. The sun's glints on chrome and glass take the iris's diffraction spikes, the same on every one | no |
 | [`SourceGlare`](docs/transforms/SourceGlare.md) | The same optics on each compact light found in the frame (street lamps, headlights), with strength from the clipped area. Leaves a frame with no lights unchanged | no |
 | [`HousingOccluders`](docs/transforms/HousingOccluders.md) | Insects and webs on the dome — hugely magnified and defocused, silhouetted by day, glowing under the IR ring | no |
 | [`SpiderWeb`](docs/transforms/SpiderWeb.md) | An orb web a hand's width in front of the lens, lit by the infrared ring: frame, radii and capture spiral in a tilted plane, every thread drawn as the aperture's disc at its own distance, so the near side is bright and blurred wide and the beads of glue and dew read as strings of pearls; loose threads, and the spider at the hub, clipped white. Adds light and hides nothing, which is why a web is invisible by day | no |
@@ -383,18 +387,21 @@ parameters, samples and references. The tables here are the overview.
 | [`NightIrMode`](docs/transforms/NightIrMode.md) | IR-cut filter out: monochrome by *infrared* reflectance (foliage goes bright, which a luma conversion gets backwards), an illuminator falling as 1/z², gain-scaled noise; with a provider that reads the scene, lit as a road is at night: pools under its street lamps, the traffic's lamps and beams, and signs and plates sending the illuminator's light back | yes |
 | [`NightColorMode`](docs/transforms/NightColorMode.md) | The same night as a colour camera sees it: lit from the scene's street lamps in their own colour, sodium's orange or an LED's white, with red tail lamps, white headlamps and their beams, and noise in each channel. With a provider that knows of no lamps, a night lit by the sky's glow alone | yes |
 | [`AcFlicker`](docs/transforms/AcFlicker.md) | Mains banding. Cancels exactly when the exposure is a whole number of flicker periods — the basis of a camera's anti-flicker setting | no |
-| [`RollingShutter`](docs/transforms/RollingShutter.md) | Row-dependent shear and wobble from camera motion during readout. One of the two transforms that move pixels, with `CameraVibration`, so masks, boxes and keypoints move with it | no |
+| [`RollingShutter`](docs/transforms/RollingShutter.md) | Row-dependent shear and wobble from camera motion during readout. One of the two transforms that move pixels, with `CameraVibration` and `MountShift`, so masks, boxes and keypoints move with it | no |
 | [`SensorNoise`](docs/transforms/SensorNoise.md) | Shot and read noise in photoelectrons, set by sensor gain, drawn on the Bayer mosaic and demosaiced, so the grain is coarse and coloured as in a real low-light frame | no |
 | [`ExposureTransient`](docs/transforms/ExposureTransient.md) | AE/AWB caught mid-correction. White-balance error is the ratio of two blackbody colours, so it stays on the blue-orange axis real illuminants vary on | no |
 | [`WdrToneMapping`](docs/transforms/WdrToneMapping.md) | Local tone mapping, with the black halos a cheap edge-preserving filter leaves | no |
 | [`TemporalDenoiseArtifacts`](docs/transforms/TemporalDenoiseArtifacts.md) | 3D-NR's "watercolour" flattening and chroma blotching | no |
-| [`VideoCodecArtifacts`](docs/transforms/VideoCodecArtifacts.md) | H.264/H.265 **encoded for real via ffmpeg**, so deblocking, 4:2:0 chroma and rate control come out correct rather than approximated. Optionally simulates stale macroblocks from a lost P-frame | no |
+| [`VideoCodecArtifacts`](docs/transforms/VideoCodecArtifacts.md) | H.264/H.265 **encoded for real via ffmpeg**, so deblocking, 4:2:0 chroma and rate control come out correct rather than approximated. Optionally simulates stale macroblocks from a lost P-frame; on a bit budget, where the frame is coded at the finest quantiser that fits it, so that a noisy night frame comes out coarse as a camera's does; and as a sub-stream, reduced before it is encoded | no |
 | [`TransmissionFaults`](docs/transforms/TransmissionFaults.md) | Packet loss, **decoded for real**: a short H.264 clip is encoded, packets are removed from the bitstream in bursts, and ffmpeg decodes what is left. Stale, smeared, green and garbage bands that start mid-row and stop at a slice boundary | no |
 | [`IrCutFilterFault`](docs/transforms/IrCutFilterFault.md) | The day/night filter stuck open by day: near infrared added to all three channels, then exposure and white balance correcting what they can, which leaves foliage pale against a frame that is neutral on average; or stuck half-way, with its edge across the picture | no |
 | [`DemosaicArtifacts`](docs/transforms/DemosaicArtifacts.md) | The frame put back through a Bayer mosaic and a cheap interpolator: false colour and zipped edges on detail as fine as the pixels, limited by the lens's blur and hidden in part by the processor's chroma filter | no |
 | [`CameraVibration`](docs/transforms/CameraVibration.md) | The camera swinging on its mount: the frame added up over the path its pointing took during the exposure, so the smear grows with shutter time up to the whole swing, and displaced by the path's mean. Moves pixels: masks, boxes and keypoints follow | no |
 | [`AnalogVideoArtifacts`](docs/transforms/AnalogVideoArtifacts.md) | A composite or analog-HD link: the frame **encoded onto a subcarrier and decoded**, so cross-colour and dot crawl are what a decoder leaves; with the cable's low-pass along the line, colour's narrow band and delay, a reflection, hum bars, line jitter and the comb of two fields | no |
-| [`OnScreenOverlay`](docs/transforms/OnScreenOverlay.md) | Not physics: the timestamp, camera name and privacy masks that are on nearly every real frame, in a built-in bitmap face. A box that privacy masks cover is dropped | no |
+| [`OnScreenOverlay`](docs/transforms/OnScreenOverlay.md) | Not physics: the timestamp, camera name and privacy masks that are on nearly every real frame, in a built-in bitmap face, and the outlines of a video analytics' zones and tripwires. A box that privacy masks cover is dropped | no |
+| [`EdgeEnhancement`](docs/transforms/EdgeEnhancement.md) | The processor's sharpening as cameras ship it: an unsharp mask on gamma-encoded luma, so every edge gets a bright line on its bright side and a dark one on its dark, as wide as the blur and as deep as the gain, with grain over the coring threshold hardened and a limiter on the overshoot | no |
+| [`SubjectMotion`](docs/transforms/SubjectMotion.md) | What moved, as three stages of a camera show it: smeared along its path by a slow shutter with its light kept and leant by the rolling shutter, trailed by the temporal noise filter where the filter cannot tell it from noise, and torn by a staggered two-exposure WDR sensor, whose long capture is used up to where it clips and whose short one, taken later, above. A vehicle takes its shadow with it. The movers are the vehicles and people of the scene's labels; whether and how fast each moves is drawn; which way a vehicle goes is read, along its road or else its own length, the way its lamps say; how far that is in pixels is distance through the lens. What stands nearer than a mover stays in front of it, and a night frame's grain is put back where the smear averaged it away. Leaves a frame with nothing labelled unchanged | yes |
+| [`MountShift`](docs/transforms/MountShift.md) | The camera re-aimed, re-levelled or given a longer lens: a rotation about its own centre is the homography `K' R K^-1`, exact from one picture with no depth. The lens is lengthened by as much as the turn needs for the view to stay inside the picture, so no edge is drawn out to fill a gap. Moves pixels: masks, boxes and keypoints follow, and a box that leaves the frame is dropped. A camera moved to another height is another picture, and is not attempted | no |
 
 ---
 
@@ -442,7 +449,7 @@ and the physics behind it.
 | `NightInsects` | `insect_count_range`, `distance_range_m`, `flight_speed_range_m_s` and `exposure_time_range` (streak length), `wing_beat_range_hz` (lobes), `dust_count_range`, `illuminator_gain_range` |
 | `WaterDroplets` | `droplet_count_range`, `droplet_radius_range`, `pane_width_range_mm` (sets the physical scale), `aperture_diameter_range_mm` (sets how sharp the water looks), `coalescence_range`, `condensation_coverage_range`, `condensation_milkiness_range`, `illuminator_glow_range` (infrared ring on) |
 | `DirtSoil` | `coverage_range`, `dust_film_range` (even film between the patches), `ambient_light_range` (how much brighter the surroundings are than the frame), `veil_strength_range`, `highlight_boost_range`, `deposits` (which substances), `smudge_count_range` |
-| `SunFlare` | `flare_position` (outside `[0, 1]` for a sun out of frame), `off_frame_probability`, `intensity_range`, `ghost_count_range`, `ghost_strength_range`, `aperture_blades_range`, `dispersion_ring_probability`, `scratch_count_range` |
+| `SunFlare` | `flare_position` (outside `[0, 1]` for a sun out of frame), `off_frame_probability`, `intensity_range`, `ghost_count_range`, `ghost_strength_range`, `aperture_blades_range`, `dispersion_ring_probability`, `scratch_count_range`, `wipe_fan_probability`, `wipe_fan_strength_range`, `wipe_fan_spread_range_deg`, `wipe_groove_spacing_range_um` (where the colours fall: finer grooves, longer spectra, and colour further from the sun), `horizontal_fov_range_deg` (angles into pixels), `dust_scatter_probability`, `dust_scatter_strength_range`, `dust_grain_count_range` (the coarse grains that show singly), `aperture_diameter_range_mm` (a grain is the aperture's disc), `glint_starburst_probability`, `glint_starburst_strength_range` (the iris's spikes on the frame's own clipped glints) |
 | `SourceGlare` | `intensity_range` (stands for how far past full scale the lights were), `max_sources_range`, `ghost_count_range`, `streak_probability` |
 | `HousingOccluders` | `insect_count_range`, `insect_size_range`, `web_count_range`, `defocus_range`, `glow_range` (0 by day, >0 under the IR ring) |
 | `SpiderWeb` | `distance_range_m` (hub to lens: nearer is larger, wider-blurred and brighter), `web_radius_range_m`, `tilt_range_deg`, `mesh_spacing_range_mm`, `bead_spacing_range_mm` (against `aperture_diameter_range_mm`: band or pearls), `bead_share_range`, `damage_range`, `illuminator_gain_range`, `stray_thread_count_range`, `spider_probability` |
@@ -460,13 +467,16 @@ and the physics behind it.
 | `ExposureTransient` | `exposure_error_stops_range`, `assumed_temperature_range_k`, `actual_temperature_range_k` |
 | `WdrToneMapping` | `compression_range`, `detail_gain_range`, `halo_strength_range` |
 | `TemporalDenoiseArtifacts` | `strength_range`, `iterations_range`, `edge_threshold_range`, `chroma_blur_range` |
-| `VideoCodecArtifacts` | `codec` (`"h264"` / `"h265"`), `crf_range`, `stale_block_probability` |
+| `VideoCodecArtifacts` | `codec` (`"h264"` / `"h265"`), `crf_range`, `stale_block_probability`, `bits_per_pixel_range` (a bit budget in place of a quality: 0.1 to 0.6 is a stream's keyframe, under 0.1 a starved one), `substream_scale_range` (0.5 or 0.33 for a sub-stream), `substream_probability` |
 | `TransmissionFaults` | `packet_loss_range`, `burst_length_range`, `scene_motion_range` (how far the picture moved since the frame the decoder falls back on: what makes loss visible), `missing_reference_probability`, `concealment_probability` (a decoder that does not conceal shows green), `slices_range`, `frames_since_keyframe_range` |
 | `IrCutFilterFault` | `leak_range`, `coverage_range` (1 is fully open; less leaves the filter's edge in the picture), `white_balance_adaptation_range` |
 | `DemosaicArtifacts` | `optical_blur_range_px` (a sharp lens is the worst case), `sensor_scale_range` (a coarser sensor, wider fringes), `chroma_filter_range_px` |
 | `CameraVibration` | `amplitude_range`, `frequency_range_hz`, `exposure_time_range` (the smear is what the camera moved meanwhile), `direction_range_deg` |
 | `AnalogVideoArtifacts` | `luma_bandwidth_range` (cable length), `chroma_bandwidth_range`, `crosstalk_range` (decoder quality), `ghost_strength_range`, `hum_depth_range`, `noise_range`, `comb_shift_range` |
-| `OnScreenOverlay` | `timestamp_probability`, `label_probability`, `text_height_range`, `privacy_mask_count_range`, `hidden_box_coverage`, `drawn_by` (camera: before the codec; recorder: after the link) |
+| `OnScreenOverlay` | `timestamp_probability`, `label_probability`, `text_height_range`, `privacy_mask_count_range`, `hidden_box_coverage`, `analytics_zone_probability`, `analytics_zone_count_range`, `drawn_by` (camera: before the codec; recorder: after the link) |
+| `EdgeEnhancement` | `gain_range` (cameras ship at 1 to 2), `radius_range_px` (the halo's width, in the frame's own pixels), `coring_range` (what is taken for noise and left alone), `overshoot_range` |
+| `SubjectMotion` | `depth_provider` (with labels), `moving_share_range`, `vehicle_speed_range_mps`, `pedestrian_speed_range_mps`, `exposure_time_range_s` (the smear), `trail_probability`, `trail_weight_range` and `trail_threshold_range` (the noise filter: how long it remembers, and what it takes for motion), `wdr_probability`, `wdr_exposure_ratio_range` (a staggered pair: the two captures are half their sum apart), `readout_time_range_s` (the rolling shutter's lean) |
+| `MountShift` | `pan_range_deg`, `tilt_range_deg`, `roll_range_deg`, `zoom_range` (1 or more: a longer lens, which also hides the edge a rotation uncovers), `keep_inside` (on by default: lengthen the lens as far as the turn needs; off repeats the frame's edge), `horizontal_fov_range_deg` |
 
 Two of these are worth singling out because their effect is not what the name
 suggests. `AcFlicker`'s `readout_time_range_s` matters more than
@@ -526,14 +536,24 @@ instead of an eighth; `prior_power=1.0` halves it, with four frames in
 five dry. [`docs/pipelines.md`](docs/pipelines.md#cost) has what each
 argument and each kind of frame costs.
 
-The pipelines hold the transforms they were designed with, and three of
-the sixteen added since: `NightInsects`, `SpiderWeb` and `HeatShimmer`, at
-`insects=0.25`, `webs=0.10` and `shimmer=0.12`, each only in the states
-that can have it ([`docs/pipelines.md`](docs/pipelines.md#insects-webs-and-heat-shimmer)).
-The other thirteen are not in them: each needs a probability that says how
-often it happens on *your* cameras, which is a fact about a deployment.
-Add the ones you want with [`physical_order`](#composition-order), which
-knows where each belongs.
+The pipelines hold the transforms they were designed with, and six of
+those added since. `NightInsects`, `SpiderWeb` and `HeatShimmer`, at
+`insects=0.25`, `webs=0.10` and `shimmer=0.12`, are each only in the
+states that can have it
+([`docs/pipelines.md`](docs/pipelines.md#insects-webs-and-heat-shimmer)).
+`SubjectMotion`, what moved behind a night's slow shutter, its noise
+filter and its WDR sensor, is on half of night frames and a tenth of day
+ones (`motion=0.5`), where the provider's labels say what could move;
+`EdgeEnhancement`, the processor's sharpening, on half of all
+(`sharpening=0.5`); and `MountShift`, the camera off its aim, only if
+`mount_shift` is raised from 0. A re-encoded night frame is on a bit
+budget, so its noise costs it quality, and a quarter of re-encoded frames
+are a sub-stream's (`substream=0.25`)
+([`docs/pipelines.md`](docs/pipelines.md#the-cameras-timing-its-sharpening-and-its-stream)
+has the reason for each number). The other thirteen are not in them: each
+needs a probability that says how often it happens on *your* cameras,
+which is a fact about a deployment. Add the ones you want with
+[`physical_order`](#composition-order), which knows where each belongs.
 
 A few arguments are worth knowing beside `severity`. `ground_severity`
 (0-5) fixes how wet the road is under rain and how much snow has settled;
@@ -612,6 +632,12 @@ transform = A.Compose(physical_order([
 It sorts a *list*; it does not build the `Compose`, so you keep control of
 probabilities and seeding. Sorting is stable, so transforms sharing a stage
 keep the order you gave them.
+
+`MountShift` sorts first of all: where the camera points comes before
+anything that is laid out for its view, and a depth-conditioned transform
+after it estimates depth for the shifted frame. `SubjectMotion` sorts with
+the sensor, before its noise, and `EdgeEnhancement` after the noise filter
+and before anything is written on the frame.
 
 Two things it knows that are easy to get wrong by hand. What the camera
 lights itself (`NightRain`, `NightSnow`, `NightFog`, `NightInsects`,
@@ -705,7 +731,15 @@ python scripts/benchmark.py --sizes 512 1024     # parameters and rendering apar
 ```
 
 The sixteen transforms added after that run, `SpiderWeb` and the fifteen
-that followed it, were timed the same way in two runs.
+that followed it, were timed the same way in two runs. `EdgeEnhancement`,
+`MountShift` and `SubjectMotion`, `SunFlare` again once it had its fan
+and its dust, and `CastShadows` again once its shadows fell on what stands
+in them, were timed in later sessions in which the machine ran
+unevenly, 0.6 to 1.3 times as slow as here from one run to the next. Each
+run is divided by what three transforms unchanged since took in it against
+their times here: take them to within a fifth. `SunFlare` is the mean of 24 seeds a scene,
+since what it costs is what it draws: 10.6 and 29.5 ms with neither, about
+4 and 9 more with the fan, 5 and 18 more with the dust.
 
 [`docs/native_kernels.md`](docs/native_kernels.md) has the same transforms
 against the code before the native kernels, on this machine and on a Jetson
@@ -717,8 +751,10 @@ Orin NX, and what exact mode costs.
 | --- | ---: | ---: |
 | `AcFlicker` | 1.1 | 4.0 |
 | `OnScreenOverlay` | 1.4 | 6.7 |
+| `MountShift` | 2.3 | 6.9 |
 | `RollingShutter` | 2.0 | 7.7 |
 | `ExposureTransient` | 2.2 | 8.6 |
+| `EdgeEnhancement` | 4.1 | 20.0 |
 | `CameraVibration` | 3.0 | 32.8 |
 | `DemosaicArtifacts` | 3.0 | 14.2 |
 | `IrDomeGlare` | 3.7 | 15.8 |
@@ -727,7 +763,7 @@ Orin NX, and what exact mode costs.
 | `SensorNoise` | 6.1 | 27.5 |
 | `DirtSoil` | 6.4 | 22.9 |
 | `IrCutFilterFault` | 6.5 | 33.0 |
-| `SunFlare` | 6.7 | 21.0 |
+| `SunFlare`, averaged over what it draws | 13.3 | 37.6 |
 | `FocusShift`, without depth | 8.1 | 13.3 |
 | `VideoCodecArtifacts`, with PyAV | 9.2 | 29.5 |
 | `SpiderWeb` | 9.7 | 35.2 |
@@ -758,10 +794,11 @@ once one provider holds the frame's depth.
 | --- | ---: | ---: |
 | `NightIrMode` | 10.1 | 42.8 |
 | `LocalPlumes` | 14.1 | 74.3 |
+| `SubjectMotion`, six vehicles and four people moving | 41 | 140 |
 | `HeatShimmer`, over a long view | 14.8 | 94.0 |
 | `RandomFog` | 20.6 | 91.7 |
 | `NightColorMode` | 21.7 | 87.4 |
-| `CastShadows` | 20.8 | 46.9 |
+| `CastShadows` | 24 | 55 |
 | `NightFog` | 24.2 | 90.5 |
 | `GroundFog` | 24.9 | 114.6 |
 | `RandomRain`, dry road | 27.7 | 86.0 |
@@ -770,7 +807,11 @@ once one provider holds the frame's depth.
 
 `RandomRain` draws the wet road in 40% of frames by default
 (`wetness_probability`), so it costs about 51 ms at 512 px and 130 ms at
-1024 px on average. `NightIrMode` is timed here on a provider with depth
+1024 px on average. `SubjectMotion` costs by what moves: it is timed on
+labels with six vehicles and four people painted in, all of them moving,
+and a frame with nothing labelled costs it nothing. `VideoCodecArtifacts`
+on a bit budget encodes four or five times more to find the quantiser that
+fits. `NightIrMode` is timed here on a provider with depth
 alone; lit from street lamps and vehicles on a provider that knows of them
 it costs more, by the amount given in
 [`docs/road_surface.md`](docs/road_surface.md).
@@ -792,8 +833,8 @@ is estimated from the clean frame and reused by everything downstream —
 `CastShadows` → `RandomFog` → `RandomRain` all firing on one frame is one
 estimate, and so is `RandomFog` → `DirtSoil` → `NightIrMode`. Two things end
 the chain, and the next depth-conditioned transform then estimates afresh:
-`RollingShutter`, which moves pixels, and any transform from outside this
-library, which cannot be assumed not to. If you know such a step keeps
+`RollingShutter` or `MountShift`, which move pixels, and any transform
+from outside this library, which cannot be assumed not to. If you know such a step keeps
 geometry (a colour jitter, a blur), `provider.carry(before, after)` says so.
 
 ### Choosing a budget
@@ -801,19 +842,22 @@ geometry (a colour jitter, a blur), `provider.carry(before, after)` says so.
 A `DataLoader` worker must keep ahead of the GPU. Rough guidance, at 512 px:
 
 - **Cheap enough to apply liberally** (under ~10 ms): `AcFlicker`,
-  `OnScreenOverlay`, `RollingShutter`, `ExposureTransient`,
+  `MountShift`, `OnScreenOverlay`, `RollingShutter`, `ExposureTransient`,
+  `EdgeEnhancement`,
   `CameraVibration`, `DemosaicArtifacts`, `IrDomeGlare`, `NightInsects`,
   `HousingOccluders`, `SensorNoise`, `NightSnow`, `DirtSoil`,
-  `IrCutFilterFault`, `SunFlare`, `FocusShift`, `SpiderWeb`, `NightIrMode`,
+  `IrCutFilterFault`, `FocusShift`, `SpiderWeb`, `NightIrMode`,
   and `VideoCodecArtifacts` with PyAV.
-- **Moderate** (10-30 ms): `SourceGlare`, `LensTamper`, `LocalPlumes`,
+- **Moderate** (10-30 ms): `SunFlare`, `SourceGlare`, `LensTamper`,
+  `LocalPlumes`,
   `TemporalDenoiseArtifacts`, `HeatShimmer`, `SnowOnHousing`,
   `AnalogVideoArtifacts`, `NightRain`, `WaterDroplets`, `GroundFog`,
   `WdrToneMapping`, `FrostOnGlass`, `TransmissionFaults` with PyAV,
   `CastShadows`, `RandomFog`, `NightFog`, and `RandomRain` on a dry road.
 - **Expensive, keep `p` low**: `FoliageIntrusion`, `RandomSnow`,
-  `RandomRain` on a wet road, and `VideoCodecArtifacts` and
-  `TransmissionFaults` without PyAV.
+  `RandomRain` on a wet road, `SubjectMotion` on a scene full of traffic
+  (it costs by what moves), and `VideoCodecArtifacts` and
+  `TransmissionFaults` without PyAV or on a bit budget.
 
 Cost is paid only when `p` fires, so a pipeline of ten effects at `p=0.2`
 costs about two of them per image, not ten. The depth estimate is the
@@ -910,9 +954,13 @@ across a clip, not motion.
 **Annotations.** Nearly every effect changes appearance only, so masks,
 boxes and keypoints pass through untouched. The exceptions:
 
-- `RollingShutter` and `CameraVibration` move pixels and move their
-  annotations with them: masks are resampled, boxes follow (for a shear,
-  the box enclosing the sheared original), keypoints follow.
+- `RollingShutter`, `CameraVibration` and `MountShift` move pixels and
+  move their annotations with them: masks are resampled, boxes follow (for
+  a shear or a re-aimed camera, the box enclosing where the original's
+  outline lands), keypoints follow. `MountShift` drops a box that leaves
+  the frame.
+- `SubjectMotion` smears what moved and leaves its annotations alone: a
+  box is where the thing was at the middle of the exposure.
 - `OnScreenOverlay` drops a box that its privacy masks cover by
   `hidden_box_coverage` (0.9) of its area, since what was in it is gone.
 - `LensTamper`, `SnowOnHousing` and `FoliageIntrusion` hide part of the
@@ -925,8 +973,8 @@ boxes and keypoints pass through untouched. The exceptions:
 RGBA, 16-bit — is refused with an error before any parameter is sampled,
 rather than rendered wrongly. The effects model colour radiance, so there is
 no greyscale form of them; convert a mono frame to three channels first.
-`RollingShutter` is the exception, since it only moves pixels: it takes any
-channel count and bit depth.
+`RollingShutter` and `MountShift` are the exceptions, since they only move
+pixels: they take any channel count and bit depth.
 
 **Compositing is in linear light.** If you chain these with other
 augmentation libraries that work on gamma-encoded values, the ordering matters
@@ -959,7 +1007,7 @@ the road, the traffic and the lamps are.
 
 Each cell shows the **median of seven draws**, not the first: effects that can
 legitimately draw themselves out of existence otherwise produce a cell the
-reader cannot tell from a bug. The full sweep of 39 rows at five levels is on
+reader cannot tell from a bug. The full sweep of 47 rows at five levels is on
 [the gallery's site](https://desmoteo.github.io/surmentations/#examples).
 
 None of these pictures is kept in git. CI renders them from the code on every
@@ -1051,6 +1099,10 @@ scene's own lamps as well: a cone under each street lamp.
 | --- | --- | --- | --- |
 | ![a branch](https://desmoteo.github.io/surmentations/examples/foliage_intrusion_3.webp) | ![a branch under the infrared ring](https://desmoteo.github.io/surmentations/examples/night_foliage_2.webp) | ![focus](https://desmoteo.github.io/surmentations/examples/focus_shift_3.webp) | ![vibration](https://desmoteo.github.io/surmentations/examples/camera_vibration_3.webp) |
 
+| A wiped dome under a sun out of frame, mild | stronger | strongest | The same camera re-aimed |
+| --- | --- | --- | --- |
+| ![a wiped dome, mild](https://desmoteo.github.io/surmentations/examples/wiped_dome_1.webp) | ![stronger](https://desmoteo.github.io/surmentations/examples/wiped_dome_3.webp) | ![strongest](https://desmoteo.github.io/surmentations/examples/wiped_dome_4.webp) | ![the same camera re-aimed](https://desmoteo.github.io/surmentations/examples/mount_shift_3.webp) |
+
 ### Sensor, processor and link
 
 | Sensor noise | AC flicker | Rolling shutter | Exposure hunting |
@@ -1064,6 +1116,10 @@ scene's own lamps as well: a cone under each street lamp.
 | Codec | Packet loss | Analog link | Overlay |
 | --- | --- | --- | --- |
 | ![codec](https://desmoteo.github.io/surmentations/examples/video_codec_3.webp) | ![packet loss](https://desmoteo.github.io/surmentations/examples/transmission_faults_3.webp) | ![analog link](https://desmoteo.github.io/surmentations/examples/analog_video_3.webp) | ![overlay](https://desmoteo.github.io/surmentations/examples/on_screen_overlay_2.webp) |
+
+| Sharpening | What moved, behind a slow shutter | A sub-stream on a bit budget | starved |
+| --- | --- | --- | --- |
+| ![sharpening](https://desmoteo.github.io/surmentations/examples/edge_enhancement_3.webp) | ![what moved, behind a slow shutter](https://desmoteo.github.io/surmentations/examples/subject_motion_3.webp) | ![a sub-stream on a bit budget](https://desmoteo.github.io/surmentations/examples/sub_stream_2.webp) | ![starved](https://desmoteo.github.io/surmentations/examples/sub_stream_4.webp) |
 
 The `rain` and `snow` rows raise the ground with the weather, level for
 level, because a row has one axis. `wet_ground` and `snow_cover` hold the
@@ -1102,6 +1158,16 @@ on the ground shows along the distance and a vent has a size.
 `night_foliage` is `FoliageIntrusion` with the infrared ring on and no
 daylight on the leaves. `lens_tamper` shows spray, tape and a cover in
 turn along its row.
+
+`wiped_dome` is `SunFlare` with its fan always drawn, the sun out of frame
+and the ghosts and scratches left out, so that the row shows the fan and
+little else; in the `sun_flare` row the fan comes and goes with its
+probability. `subject_motion` has no picture without a provider that reads
+the scene, which is what says what could have moved, so its row is drawn
+with that provider and has no `_aware` twin; everything it finds is set
+moving. `sub_stream` is `VideoCodecArtifacts` on a bit budget that falls
+along the row from 0.8 to 0.25 bits a pixel while the stream shrinks from
+the frame's size to a third of it each way.
 
 The `water_droplets` row alternates a stopped-down iris with an open one
 (0.6, 2.4, 0.9, 2.8 and 0.5 mm). That is the largest single difference
