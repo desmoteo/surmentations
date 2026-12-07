@@ -103,6 +103,25 @@ def test_a_failed_encode_in_process_is_done_by_the_binary(
 
 
 @requires_both
+def test_a_frame_costs_in_process_what_it_costs_the_binary() -> None:
+    """A bit budget is fitted to the stream the encoder wrote, whichever way
+    it was run: where the two give one frame they give one cost, counted as
+    slices in both. A budget met one way and missed the other would make a
+    pipeline's pictures depend on whether PyAV is installed."""
+    if not codec_module.reproduces_binary("libx264"):
+        pytest.skip("this PyAV's libx264 does not encode as the ffmpeg binary's does")
+    frame = _scene(144, 192)
+    for crf in (22, 36):
+        ours = _inprocess.encoded(frame, "libx264", crf)
+        theirs = codec_module._binary_stream(frame, "libx264", crf)
+        assert ours is not None and theirs is not None
+        bits = codec_module.picture_bits(ours, "libx264")
+        assert bits > 0
+        assert bits == codec_module.picture_bits(theirs, "libx264")
+        assert bits == codec_module.frame_bits(frame, "libx264", crf)
+
+
+@requires_both
 @pytest.mark.parametrize("size", [(144, 192), (97, 131), (64, 64), (360, 480)])
 def test_h264_in_process_is_the_binary_s_frame(size: tuple[int, int]) -> None:
     """Bicubic colour conversion, one encoder thread and the binary's frame

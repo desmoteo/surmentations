@@ -13,6 +13,7 @@ import albumentations as A
 import numpy as np
 import pytest
 
+from surmentations.camera.codec import ffmpeg_path
 from surmentations.depth.estimator import DepthEstimator
 from surmentations.depth.provider import SharedDepthProvider
 from surmentations.diagnostics import recording
@@ -572,3 +573,112 @@ def test_rain_at_night_is_metered_for_street_lighting() -> None:
     assert len(day) > 30 and len(night) > 30
     assert np.median(night) >= 1 / 30
     assert np.median(day) < 1 / 100
+
+
+def _chain(**given: object) -> dict[str, dict[str, object]]:
+    """The camera's chain by day and at night, each transform by its name."""
+    from surmentations.presets.pipelines import _stream
+
+    found: dict[str, dict[str, object]] = {}
+    for light, lit in (("day", False), ("night", True)):
+        tail = _stream(
+            lit_by_mains=lit, infrared=False, dirt=0.2, occluders=0.1, severity=1,
+            **{"codec": 0.0, "faults": 0.0, **given},
+        )  # fmt: skip
+        stages = [stage_of(t) for t in tail]
+        assert stages == sorted(stages), (light, stages)
+        found[light] = {type(t).__name__: t for t in tail}
+    return found
+
+
+def test_what_moved_is_drawn_where_a_provider_can_say_what_could() -> None:
+    """A slow shutter is a night's: there what moved is smeared half the
+    time, behind a shutter two severity levels slower, as the noise is two
+    levels up. By day a fifth as often, behind a daylight shutter that
+    smears nothing. Its WDR pair and its noise filter are the camera's own
+    two settings. And it comes before anything that moves pixels, or the
+    provider would be asked about a frame it has never seen."""
+    from surmentations.presets.severity import SEVERITY
+
+    assert "SubjectMotion" not in _chain()["night"], "no provider, nothing to say what moved"
+    provider = SharedDepthProvider(_GroundPlane())
+    chain = _chain(depth_provider=provider, wdr=0.2, denoise=0.6)
+    night, day = chain["night"]["SubjectMotion"], chain["day"]["SubjectMotion"]
+    assert night.p == pytest.approx(0.5) and day.p == pytest.approx(0.1)
+    assert night.exposure_time_range_s == SEVERITY[3]["SubjectMotion"]["exposure_time_range_s"]
+    assert day.exposure_time_range_s[1] <= 1.0 / 100.0
+    assert night.wdr_probability == day.wdr_probability == 0.2
+    assert night.trail_probability == pytest.approx(0.6)
+    assert day.trail_probability == pytest.approx(0.15)
+    for light in ("day", "night"):
+        names = list(chain[light])
+        assert names.index("SubjectMotion") < names.index("RollingShutter")
+    assert "SubjectMotion" not in _chain(depth_provider=provider, motion=0.0)["night"]
+
+    def names_in(pipeline: object) -> set[str]:
+        found: set[str] = set()
+
+        def walk(node: object) -> None:
+            for child in getattr(node, "transforms", []):
+                found.add(type(child).__name__)
+                walk(child)
+
+        walk(pipeline)
+        return found
+
+    assert "SubjectMotion" in names_in(surveillance(provider, codec=0.0))
+    assert "SubjectMotion" not in names_in(surveillance_lite(codec=0.0))
+
+
+def test_sharpening_follows_the_noise_reducer_and_is_the_caller_s() -> None:
+    """Sharpening is the processor's last word on the picture: after the
+    noise reducer, which it would undo, and before the stream is encoded.
+    How often it shows is a setting of the fleet."""
+    chain = _chain(sharpening=0.3)
+    for light in ("day", "night"):
+        names = list(chain[light])
+        assert names.index("TemporalDenoiseArtifacts") < names.index("EdgeEnhancement")
+        assert chain[light]["EdgeEnhancement"].p == 0.3
+    assert _chain()["day"]["EdgeEnhancement"].p == 0.5
+
+
+@pytest.mark.skipif(ffmpeg_path() is None, reason="VideoCodecArtifacts needs the ffmpeg binary")
+def test_the_night_s_stream_is_on_a_budget_and_some_frames_are_a_sub_stream_s() -> None:
+    """Noise is detail to an encoder. A camera on a fixed bitrate pays for
+    it in quality, so at night the codec is given the bits and finds the
+    quality; by day the scene is clean and the quality is drawn. A quarter
+    of re-encoded frames are a sub-stream's, a third to six tenths the
+    size, unless the caller says which their analytics reads."""
+    chain = _chain(codec=0.2)
+    day, night = chain["day"]["VideoCodecArtifacts"], chain["night"]["VideoCodecArtifacts"]
+    assert day.bits_per_pixel_range is None
+    assert night.bits_per_pixel_range == (0.2, 0.8)
+    for codec in (day, night):
+        assert codec.substream_probability == 0.25
+        assert codec.substream_scale_range == (0.33, 0.6)
+    harsher = _chain(codec=0.2, substream=1.0)["night"]["VideoCodecArtifacts"]
+    assert harsher.substream_probability == 1.0
+    scales = []
+    for seed in range(40):
+        day.set_random_seed(seed)
+        drawn = day.get_params_dependent_on_data({"shape": (64, 64, 3)}, {})
+        scales.append(drawn["substream_scale"])
+    assert 0.05 < np.mean(np.array(scales) < 1.0) < 0.5
+
+
+def test_the_camera_s_aim_is_left_alone_unless_asked_and_shifted_first_when_it_is() -> None:
+    """Where a camera points is a property of its site, and a frame re-aimed
+    is read anew: by default no pipeline shifts it. Asked for, it comes
+    before the frame is read for what it is and before anything is laid
+    out for the view."""
+    provider = SharedDepthProvider(_GroundPlane())
+    for build in (
+        lambda **given: surveillance(provider, codec=0.0, **given),
+        lambda **given: surveillance_lite(codec=0.0, **given),
+    ):
+        first = [type(t).__name__ for t in build().transforms]
+        assert "MountShift" not in first
+        shifted = build(mount_shift=0.2)
+        assert type(shifted.transforms[0]).__name__ == "MountShift"
+        assert shifted.transforms[0].p == 0.2
+        assert len(shifted.transforms) == len(first) + 1

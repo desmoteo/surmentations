@@ -143,6 +143,33 @@ def _decode(av: Any, packets: list[Any], decoder: str, options: dict[str, str]) 
     return frames
 
 
+def _still_options(encoder: str, crf: int) -> dict[str, str]:
+    """The encoder's options for one frame at ``crf``."""
+    options = {"crf": str(crf)}
+    if encoder == "libx265":
+        # libx265 reports every frame on stderr, and starts a thread for
+        # every core of the machine to encode it with. Neither changes the
+        # picture; a pool of one is the picture of the default.
+        options["x265-params"] = "log-level=none:pools=1"
+    return options
+
+
+def encoded(rgb: np.ndarray, encoder: str, crf: int) -> bytes | None:
+    """The stream of one ``(H, W, 3)`` uint8 frame of even size, as the encoder wrote it.
+
+    For what the frame costs (:func:`surmentations.camera.codec.picture_bits`).
+    ``None`` if PyAV is missing, was built without ``encoder``, or failed.
+    """
+    av = _av()
+    if av is None:
+        return None
+    try:
+        packets = _encode(av, rgb[None], encoder, _still_options(encoder, crf), keyframes=())
+        return b"".join(bytes(packet) for packet in packets)
+    except (av.error.FFmpegError, ValueError, KeyError):
+        return None
+
+
 def roundtrip(rgb: np.ndarray, encoder: str, crf: int) -> np.ndarray | None:
     """Encode one ``(H, W, 3)`` uint8 frame of even size and decode it back.
 
@@ -151,12 +178,7 @@ def roundtrip(rgb: np.ndarray, encoder: str, crf: int) -> np.ndarray | None:
     av = _av()
     if av is None:
         return None
-    options = {"crf": str(crf)}
-    if encoder == "libx265":
-        # libx265 reports every frame on stderr, and starts a thread for
-        # every core of the machine to encode it with. Neither changes the
-        # picture; a pool of one is the picture of the default.
-        options["x265-params"] = "log-level=none:pools=1"
+    options = _still_options(encoder, crf)
     try:
         packets = _encode(av, rgb[None], encoder, options, keyframes=())
         frames = _decode(av, packets, _DECODERS[encoder], {})

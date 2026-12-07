@@ -104,6 +104,13 @@ def _build() -> dict[int, dict[str, dict[str, Any]]]:
                 # are all symptoms of age rather than independent choices.
                 "scratch_count_range": (int(_lerp(0, 3, t)), int(_lerp(3, 10, t))),
                 "scratch_strength_range": (_lerp(0.03, 0.1, t), _lerp(0.15, 0.4, t)),
+                # A dome wiped for years with whatever cloth was to hand.
+                "wipe_fan_probability": _lerp(0.15, 0.6, t),
+                # And never dusted: more of it on the dome, and coarser.
+                "dust_scatter_probability": _lerp(0.3, 0.9, t),
+                "dust_scatter_strength_range": (_lerp(0.03, 0.15, t), _lerp(0.1, 0.45, t)),
+                "dust_grain_count_range": (int(_lerp(100, 800, t)), int(_lerp(1500, 6000, t))),
+                "wipe_fan_strength_range": (_lerp(0.05, 0.15, t), _lerp(0.12, 0.4, t)),
                 "sensor_smear_probability": _lerp(0.1, 0.45, t),
                 "ir_leak_probability": _lerp(0.15, 0.5, t),
                 "window_ghost_probability": _lerp(0.2, 0.5, t),
@@ -353,6 +360,34 @@ def _build() -> dict[int, dict[str, dict[str, Any]]]:
                 "noise_range": (_lerp(0.004, 0.03, t), _lerp(0.012, 0.07, t)),
                 "ghost_strength_range": (_lerp(0.0, 0.1, t), _lerp(0.06, 0.35, t)),
                 "hum_depth_range": (_lerp(0.0, 0.03, t), _lerp(0.02, 0.12, t)),
+            },
+            "EdgeEnhancement": {
+                # Sharpening turned up: more gain, a wider halo, and less
+                # of the grain left out of it.
+                "gain_range": (_lerp(0.6, 3.0, t), _lerp(1.2, 5.0, t)),
+                "radius_range_px": (_lerp(0.6, 1.2, t), _lerp(1.0, 2.8, t)),
+                "coring_range": (_lerp(0.005, 0.0, t), _lerp(0.015, 0.005, t)),
+            },
+            "MountShift": {
+                # Knocked further off its aim and its level, behind a lens
+                # long enough to hide the edge that uncovers.
+                "pan_range_deg": (_lerp(-1.0, -10.0, t), _lerp(1.0, 10.0, t)),
+                "tilt_range_deg": (_lerp(-1.0, -10.0, t), _lerp(1.0, 10.0, t)),
+                "roll_range_deg": (_lerp(-0.5, -7.0, t), _lerp(0.5, 7.0, t)),
+                "zoom_range": (_lerp(1.0, 1.15, t), _lerp(1.05, 1.5, t)),
+            },
+            "SubjectMotion": {
+                # A slower shutter, a noise filter that remembers longer
+                # and trusts less of what it sees to be motion: a darker
+                # night. How fast things move is the scene's, not the
+                # camera's, and stays as given.
+                "exposure_time_range_s": (_lerp(0.004, 0.04, t), _lerp(0.012, 0.12, t)),
+                "trail_probability": _lerp(0.15, 0.7, t),
+                "trail_weight_range": (_lerp(0.3, 0.7, t), _lerp(0.6, 0.92, t)),
+                "trail_threshold_range": (_lerp(0.03, 0.15, t), _lerp(0.08, 0.4, t)),
+                # A harder scene for the sensor: more of it out of the long
+                # exposure's reach.
+                "wdr_exposure_ratio_range": (_lerp(2.0, 12.0, t), _lerp(8.0, 48.0, t)),
             },
             "FocusShift": {
                 # Focused nearer and nearer: the blur of everything far is

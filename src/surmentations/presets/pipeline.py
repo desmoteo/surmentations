@@ -28,6 +28,9 @@ from typing import Any
 
 # Stage index per transform. Lower runs first.
 _STAGE_ORDER: dict[str, int] = {
+    # Where the camera points: before there is anything in front of it,
+    # since every scene effect is laid out for the view it is given.
+    "MountShift": -1,
     # Scene: things that are in the world, in front of everything else.
     "CastShadows": 0,
     # Atmosphere: between the scene and the lens.
@@ -80,6 +83,9 @@ _STAGE_ORDER: dict[str, int] = {
     "RollingShutter": 6,
     # The camera shaking during the exposure, read out all at once.
     "CameraVibration": 6,
+    # What moved during the exposure, and in the frames a noise filter or
+    # a WDR pair is made of.
+    "SubjectMotion": 6,
     "SensorNoise": 6,
     # The mosaic, and the interpolation that follows it.
     "DemosaicArtifacts": 6,
@@ -87,18 +93,21 @@ _STAGE_ORDER: dict[str, int] = {
     "ExposureTransient": 7,
     "WdrToneMapping": 8,
     "TemporalDenoiseArtifacts": 9,
+    # Sharpening, the processor's last word: after the noise filter, which
+    # it would otherwise undo, and before anything is written on the frame.
+    "EdgeEnhancement": 10,
     # What the camera writes over the picture before encoding it. A
     # recorder's overlay goes after the link instead: the transform says
     # which it is through its `pipeline_stage`, read by `stage_of`.
-    "OnScreenOverlay": 10,
+    "OnScreenOverlay": 11,
     # Transmission: last, because it acts on the finished picture.
-    "VideoCodecArtifacts": 11,
+    "VideoCodecArtifacts": 12,
     # An analog link, for a camera that has no codec.
-    "AnalogVideoArtifacts": 11,
+    "AnalogVideoArtifacts": 12,
     # What the link then loses of the encoded stream.
-    "TransmissionFaults": 12,
+    "TransmissionFaults": 13,
     # Last of all: judges the labels on the finished picture.
-    "LabelLegibility": 13,
+    "LabelLegibility": 14,
 }
 
 # Anything unknown sorts here — after the optics, before the ISP. A neutral

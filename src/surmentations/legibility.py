@@ -558,7 +558,7 @@ class LabelLegibility(CameraTransform):
 
     _targets = (Targets.IMAGE, Targets.MASK, Targets.BBOXES, Targets.KEYPOINTS)
     #: After the link: judged on the finished picture.
-    pipeline_stage: ClassVar[int] = 13
+    pipeline_stage: ClassVar[int] = 14
 
     class InitSchema(BaseTransformInitSchema):
         """The arguments of ``LabelLegibility`` as Albumentations validates them."""

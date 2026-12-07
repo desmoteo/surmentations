@@ -43,7 +43,10 @@ from surmentations.camera import (
 from surmentations.camera.analog import AnalogVideoArtifacts
 from surmentations.camera.demosaic import DemosaicArtifacts
 from surmentations.camera.ir_cut import IrCutFilterFault
+from surmentations.camera.motion import SubjectMotion
+from surmentations.camera.mount import MountShift
 from surmentations.camera.overlay import OnScreenOverlay
+from surmentations.camera.sharpening import EdgeEnhancement
 from surmentations.camera.vibration import CameraVibration
 from surmentations.depth.estimator import DepthEstimator
 from surmentations.depth.provider import SharedDepthProvider
@@ -54,6 +57,7 @@ from surmentations.lens.foliage import FoliageIntrusion
 from surmentations.lens.frost import FrostOnGlass
 from surmentations.lens.snow_cap import SnowOnHousing
 from surmentations.lens.tamper import LensTamper
+from surmentations.perception import SceneClass, SceneLabelEstimator
 from surmentations.scene import CastShadows
 
 # Scalars that are legitimately *not* ranges, with the reason each one is
@@ -62,6 +66,12 @@ ALLOWED_SCALARS = {
     # Probabilities are sampled against once per call; they are the knob, not
     # a quantity that itself needs a range.
     "trail_probability",
+    "wdr_probability",
+    "wipe_fan_probability",
+    "dust_scatter_probability",
+    "glint_starburst_probability",
+    "substream_probability",
+    "analytics_zone_probability",
     "streak_probability",
     "wetness_probability",
     "accumulation_probability",
@@ -138,6 +148,19 @@ def _scene() -> np.ndarray:
     return np.clip(image.astype(np.int16) + noise, 0, 255).astype(np.uint8)
 
 
+class _OneVehicle(SceneLabelEstimator):
+    """Labels that call the scene's one object with contrast a vehicle, and
+    a row of patches across the skyline people."""
+
+    def estimate(self, image: np.ndarray) -> np.ndarray:
+        """Road everywhere but the object, and a patch every sixty columns at the sky's edge."""
+        labels = np.full(image.shape[:2], int(SceneClass.ROAD), dtype=np.uint8)
+        labels[200:260, 100:300] = int(SceneClass.VEHICLE)
+        for left in range(20, image.shape[1] - 30, 60):
+            labels[112:150, left : left + 24] = int(SceneClass.PERSON)
+        return labels
+
+
 def _transforms() -> dict[str, Any]:
     """Every transform at its defaults, sharing one depth provider."""
     provider = SharedDepthProvider(_GroundPlaneDepth())
@@ -184,6 +207,21 @@ def _transforms() -> dict[str, Any]:
         "NightInsects": NightInsects(p=1.0),
         "SpiderWeb": SpiderWeb(p=1.0),
         "CastShadows": CastShadows(depth_provider=provider, p=1.0),
+        "EdgeEnhancement": EdgeEnhancement(p=1.0),
+        "MountShift": MountShift(p=1.0),
+        "SubjectMotion": SubjectMotion(
+            # A scene a dozen metres deep, so that what moves in it moves
+            # across the picture.
+            depth_provider=SharedDepthProvider(
+                _GroundPlaneDepth(), depth_range_m=(2.0, 12.0), labels=_OneVehicle()
+            ),
+            p=1.0,
+            # Everything labelled moving, behind a shutter slow enough for
+            # the smears to weigh in a mean over the whole frame.
+            moving_share_range=(1.0, 1.0),
+            exposure_time_range_s=(0.03, 0.12),
+            pedestrian_speed_range_mps=(1.0, 6.0),
+        ),
     }
 
 

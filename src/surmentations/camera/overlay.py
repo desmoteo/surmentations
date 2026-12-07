@@ -18,6 +18,12 @@ What is modelled is what such overlays look like and where they are:
   recorders use, and a channel or site name in another corner.
 * **Privacy masks**: rectangles filled with black or grey, or reduced to
   coarse blocks.
+* **Analytics zones**: the outlines a camera's video analytics draws of what
+  it was configured to watch, an intrusion area as a four-sided figure laid
+  on the ground or a tripwire as a line across a path, a few pixels wide in
+  one saturated colour each. They lie over the part of the scene the
+  analytics is for, which is the part a detector downstream is asked about
+  too.
 
 **Who draws it decides where in the chain it goes.** A camera burns its
 overlay in before it encodes the stream, so the lettering is compressed
@@ -51,8 +57,8 @@ from surmentations.diagnostics import record_draw
 
 # Where `physical_order` puts an overlay: a camera's just before the codec,
 # a recorder's after the link. They extend the table in presets/pipeline.py.
-CAMERA_STAGE = 10
-RECORDER_STAGE = 13
+CAMERA_STAGE = 11
+RECORDER_STAGE = 14
 
 # A 5 by 7 face: seven rows of five dots a character, top row first.
 _FACE = {
@@ -186,6 +192,40 @@ def stamp(
     region[block] = 0.94
 
 
+# The colours analytics zones are drawn in, RGB of full scale: red, orange,
+# yellow, green, cyan and magenta, as their configuration pages offer.
+_ZONE_COLOURS = (
+    (1.0, 0.1, 0.1),
+    (1.0, 0.55, 0.0),
+    (1.0, 0.9, 0.1),
+    (0.1, 0.9, 0.2),
+    (0.1, 0.85, 0.95),
+    (0.95, 0.15, 0.9),
+)
+
+
+def outline(
+    image: np.ndarray,
+    points: list[tuple[int, int]],
+    colour: tuple[float, float, float],
+    thickness: int,
+    closed: bool,
+) -> None:
+    """Draw a figure's outline into ``image`` (float, 0 to 1) in place.
+
+    Hard-edged, as an overlay generator draws it: no pixel is part line and
+    part picture.
+    """
+    cv2.polylines(
+        image,
+        [np.array(points, dtype=np.int32).reshape(-1, 1, 2)],
+        closed,
+        colour,
+        thickness=thickness,
+        lineType=cv2.LINE_8,
+    )
+
+
 def blank(
     image: np.ndarray, box: tuple[int, int, int, int], fill: float | None, block: int
 ) -> None:
@@ -212,7 +252,7 @@ def blank(
 
 
 class OnScreenOverlay(CameraTransform):
-    """A timestamp, a camera name and privacy masks drawn over the frame.
+    """A timestamp, a camera name, privacy masks and analytics zones drawn over the frame.
 
     Needs no depth. Not a physical effect; see the module docstring.
 
@@ -229,6 +269,9 @@ class OnScreenOverlay(CameraTransform):
             of the frame's.
         hidden_box_coverage: a box with at least this share of its area
             under privacy masks is dropped. Above 1, none are.
+        analytics_zone_probability: chance the frame carries the outlines
+            of a video analytics' zones: intrusion areas and tripwires.
+        analytics_zone_count_range: how many, when it does.
         drawn_by: ``"camera"``, burned in before the stream is encoded, or
             ``"recorder"``, drawn on the decoded picture. Decides where
             ``physical_order`` puts the transform.
@@ -270,6 +313,12 @@ class OnScreenOverlay(CameraTransform):
             AfterValidator(check_range_bounds(0.01, 1.0)),
         ]
         hidden_box_coverage: float = Field(gt=0.0, le=2.0)
+        analytics_zone_probability: float = Field(ge=0.0, le=1.0)
+        analytics_zone_count_range: Annotated[
+            tuple[int, int],
+            AfterValidator(nondecreasing),
+            AfterValidator(check_range_bounds(0, 12)),
+        ]
         drawn_by: Literal["camera", "recorder"]
 
     def __init__(
@@ -281,6 +330,8 @@ class OnScreenOverlay(CameraTransform):
         privacy_mask_count_range: tuple[int, int] = (0, 2),
         privacy_mask_size_range: tuple[float, float] = (0.06, 0.3),
         hidden_box_coverage: float = 0.9,
+        analytics_zone_probability: float = 0.2,
+        analytics_zone_count_range: tuple[int, int] = (1, 3),
         drawn_by: Literal["camera", "recorder"] = "camera",
         p: float = 0.5,
     ):
@@ -293,6 +344,8 @@ class OnScreenOverlay(CameraTransform):
         self.privacy_mask_count_range = privacy_mask_count_range
         self.privacy_mask_size_range = privacy_mask_size_range
         self.hidden_box_coverage = hidden_box_coverage
+        self.analytics_zone_probability = analytics_zone_probability
+        self.analytics_zone_count_range = analytics_zone_count_range
         self.drawn_by = drawn_by
         # Read by `presets.pipeline.stage_of`: before the codec for a
         # camera's overlay, after everything for a recorder's.
@@ -304,8 +357,10 @@ class OnScreenOverlay(CameraTransform):
         """Decide what is written, where, and what is blanked.
 
         Returns ``lines``, each a line of text with its corner and style;
-        the lettering's ``scale`` and ``margin`` in pixels; and ``masks``,
-        each a rectangle with how it is filled.
+        the lettering's ``scale`` and ``margin`` in pixels; ``masks``, each
+        a rectangle with how it is filled; and ``zones``, each an outline
+        with its colour and width, drawn after everything else so that the
+        rest is as it was before there were zones.
         """
         del data
         height, width = params["shape"][:2]
@@ -339,14 +394,55 @@ class OnScreenOverlay(CameraTransform):
                 ((left, top, min(width, left + mask_w), min(height, top + mask_h)), fill, block)
             )
 
+        zones = []
+        if self.py_random.random() < self.analytics_zone_probability:
+            for _ in range(self.py_random.randint(*self.analytics_zone_count_range)):
+                zones.append(self._zone(rng, height, width))
+
         record_draw(
             text=[line[0] for line in lines],
             style=style,
             dot_px=scale,
             margin_px=margin,
             privacy_mask_count=len(masks),
+            analytics_zone_count=len(zones),
         )
-        return {"lines": lines, "scale": scale, "margin": margin, "masks": masks}
+        return {"lines": lines, "scale": scale, "margin": margin, "masks": masks, "zones": zones}
+
+    @staticmethod
+    def _zone(
+        rng: np.random.Generator, height: int, width: int
+    ) -> tuple[list[tuple[int, int]], tuple[float, float, float], int, bool]:
+        """One analytics zone: its corners, colour, line width and whether it is closed.
+
+        Two in three are intrusion areas, a rectangle of the ground as a
+        camera looking down on it sees one: four sides, none square to the
+        frame. The rest are tripwires, a line of two points.
+        """
+        colour = _ZONE_COLOURS[int(rng.integers(0, len(_ZONE_COLOURS)))]
+        thickness = max(1, round(height / 400.0)) + int(rng.integers(0, 2))
+        centre_x, centre_y = rng.uniform(0.15, 0.85) * width, rng.uniform(0.3, 0.9) * height
+        half_w = rng.uniform(0.04, 0.16) * width
+        half_h = rng.uniform(0.04, 0.14) * height
+        if rng.random() < 1.0 / 3.0:
+            angle = rng.uniform(-0.6, 0.6)
+            dx, dy = half_w * 1.5 * np.cos(angle), half_w * 1.5 * np.sin(angle)
+            ends = [(centre_x - dx, centre_y - dy), (centre_x + dx, centre_y + dy)]
+            return [(round(x), round(y)) for x, y in ends], colour, thickness, False
+        # A rectangle sheared and tapered, each corner then moved a little.
+        shear = rng.uniform(-0.8, 0.8) * half_w
+        taper = rng.uniform(0.6, 1.0)
+        corners = [
+            (centre_x - half_w * taper + shear, centre_y - half_h),
+            (centre_x + half_w * taper + shear, centre_y - half_h),
+            (centre_x + half_w - shear, centre_y + half_h),
+            (centre_x - half_w - shear, centre_y + half_h),
+        ]
+        jitter = 0.15 * min(half_w, half_h)
+        corners = [
+            (x + rng.uniform(-jitter, jitter), y + rng.uniform(-jitter, jitter)) for x, y in corners
+        ]
+        return [(round(x), round(y)) for x, y in corners], colour, thickness, True
 
     @property
     def targets(self) -> dict[str, Callable[..., Any]]:
@@ -360,15 +456,20 @@ class OnScreenOverlay(CameraTransform):
         scale: int,
         margin: int,
         masks: list[tuple[tuple[int, int, int, int], float | None, int]],
+        zones: (
+            list[tuple[list[tuple[int, int]], tuple[float, float, float], int, bool]] | None
+        ) = None,
         **params: Any,
     ) -> np.ndarray:
-        """Blank the privacy masks, then write the text over everything."""
-        if not lines and not masks:
+        """Blank the privacy masks, outline the zones, then write the text over everything."""
+        if not lines and not masks and not zones:
             return img
         is_integer = np.issubdtype(img.dtype, np.integer)
-        canvas = img.astype(np.float32) / (255.0 if is_integer else 1.0)
+        canvas = np.ascontiguousarray(img.astype(np.float32) / (255.0 if is_integer else 1.0))
         for box, fill, block in masks:
             blank(canvas, box, fill, block)
+        for points, colour, thickness, closed in zones or []:
+            outline(canvas, points, colour, thickness, closed)
         for text, corner, style in lines:
             stamp(canvas, render_text(text, scale), corner, margin, style, scale)
         if is_integer:

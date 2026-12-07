@@ -38,11 +38,14 @@ from surmentations.atmosphere.snow import RandomSnow
 from surmentations.base import Compose, OneOf, Sequential
 from surmentations.camera import (
     AcFlicker,
+    EdgeEnhancement,
     ExposureTransient,
+    MountShift,
     NightColorMode,
     NightIrMode,
     RollingShutter,
     SensorNoise,
+    SubjectMotion,
     TemporalDenoiseArtifacts,
     TransmissionFaults,
     VideoCodecArtifacts,
@@ -178,6 +181,47 @@ _DENOISE_BY_LIGHT = {"day": 0.25, "street": 1.0, "infrared": 1.0}
 #: range's in any light: what ``denoise`` and ``wdr`` are unless given.
 DEFAULT_DENOISE = 0.8
 DEFAULT_WDR = 0.30
+#: How often what moves in a night frame shows the camera's timing: what
+#: ``motion`` is unless given. After dark a camera either opens its shutter
+#: or raises its gain, and which it does first is a setting: about half are
+#: left to open the shutter, and those smear what moves. It shows only on
+#: what the scene's labels say can move, so on a provider without labels
+#: it is nothing.
+DEFAULT_MOTION = 0.5
+# By day the shutter is short and nothing smears; what is left is a WDR
+# pair's two moments and, rarely, the noise filter. A fifth as often.
+_MOTION_BY_LIGHT = {"day": 0.2, "street": 1.0, "infrared": 1.0}
+# The shutter by day, from full sun to a dull afternoon, in seconds.
+_DAY_SHUTTER_S = (1.0 / 2000.0, 1.0 / 120.0)
+#: How often the processor's sharpening shows, in any light: what
+#: ``sharpening`` is unless given. Every camera sharpens; at the level it
+#: ships at, about half do it hard enough to outline an edge.
+DEFAULT_SHARPENING = 0.5
+#: The share of re-encoded frames that are a sub-stream's: what
+#: ``substream`` is unless given. Analytics is often fed the sub-stream to
+#: spare the decoder; a quarter is a guess at a mixed fleet, and for one
+#: deployment it is 0 or 1.
+DEFAULT_SUBSTREAM = 0.25
+# A sub-stream's size beside the main stream's: a ninth to a third of the
+# pixels (1080p beside 360p to 640p).
+_SUBSTREAM_SCALE = (0.33, 0.6)
+# The bit budget of a frame at night, in bits a pixel, by severity. A
+# 1080p stream at 2 to 4 Mbit/s has 0.04 to 0.08 for an average frame and
+# several times that for a keyframe: level 1 is such a keyframe, level 5 a
+# stream cut to a fifth of it. By day the scene is clean, the budget is not
+# what limits the picture, and the codec is drawn by its quality as before.
+_NIGHT_BITS_PER_PIXEL = {
+    1: (0.2, 0.8),
+    2: (0.12, 0.5),
+    3: (0.08, 0.3),
+    4: (0.05, 0.2),
+    5: (0.03, 0.12),
+}
+#: How often the camera is found a little off its aim: what ``mount_shift``
+#: is unless given, which is never. Where a camera points is a property of
+#: its site, not a draw; and a frame re-aimed is another frame to the
+#: provider, so readings stored for the photograph do not serve it.
+DEFAULT_MOUNT_SHIFT = 0.0
 # A whole-frame shear needs the mount to move: wind, not traffic.
 _ROLLING_SHUTTER = 0.10
 # An exposure caught mid-correction is an event of a second or two.
@@ -214,6 +258,10 @@ def _stream(
     own_noise: bool | None = None,
     wdr: float = DEFAULT_WDR,
     denoise: float = DEFAULT_DENOISE,
+    motion: float = DEFAULT_MOTION,
+    sharpening: float = DEFAULT_SHARPENING,
+    substream: float = DEFAULT_SUBSTREAM,
+    depth_provider: SharedDepthProvider | None = None,
 ) -> list[Any]:
     """Glass, sensor, ISP and transmission: independent draws, physical order.
 
@@ -223,7 +271,16 @@ def _stream(
     noise; unset, that is taken to be so under infrared and nowhere else.
     ``wdr`` and ``denoise`` are how often the two settings of the camera's
     own processing show: wide dynamic range in any light, the noise
-    reducer at night and a quarter as often by day.
+    reducer at night and a quarter as often by day. ``motion`` is how
+    often what moved shows the camera's timing, where there is a
+    ``depth_provider`` to say what could move: at night behind a shutter
+    two severity levels slower, as the noise is two levels up, and by day
+    a fifth as often behind a daylight shutter. Its WDR pair and its noise
+    filter are drawn at ``wdr`` and at the noise reducer's own odds, being
+    the same two settings. ``sharpening`` is how often the processor's
+    edge enhancement shows; ``substream`` the share of re-encoded frames
+    that are a sub-stream's. At night the codec is on a bit budget, so
+    that the noise costs it quality as it costs a camera.
 
     Written in order by hand rather than through
     :func:`~surmentations.presets.pipeline.physical_order`, which sorts a
@@ -233,6 +290,23 @@ def _stream(
     light = "infrared" if infrared else "street" if lit_by_mains else "day"
     if own_noise is None:
         own_noise = infrared
+    night = light != "day"
+    moving = []
+    if depth_provider is not None and motion > 0.0:
+        # Before anything that moves pixels: it asks the provider what the
+        # scene holds, and a sheared frame is no scene the provider knows.
+        moving.append(
+            _at(
+                SubjectMotion,
+                "SubjectMotion",
+                min(1.0, motion * _MOTION_BY_LIGHT[light]),
+                min(severity + 2, 5) if night else severity,
+                depth_provider=depth_provider,
+                wdr_probability=wdr,
+                trail_probability=min(1.0, denoise * _DENOISE_BY_LIGHT[light]),
+                **({} if night else {"exposure_time_range_s": _DAY_SHUTTER_S}),
+            )
+        )
     stream = [
         # Optics: on the glass, in front of everything the sensor does.
         _at(DirtSoil, "DirtSoil", dirt, severity),
@@ -250,7 +324,8 @@ def _stream(
         # Glare from headlights and lamps: only where lights are what the
         # frame is exposed against.
         *([_at(SourceGlare, "SourceGlare", 0.35, severity)] if lit_by_mains else []),
-        # Sensor.
+        # Sensor. What moved during the capture, first.
+        *moving,
         _at(AcFlicker, "AcFlicker", _FLICKER_BY_LIGHT[light], severity),
         _at(RollingShutter, "RollingShutter", _ROLLING_SHUTTER, severity),
         *_sensor_noise(light=light, own_noise=own_noise, severity=severity),
@@ -263,6 +338,8 @@ def _stream(
             min(1.0, denoise * _DENOISE_BY_LIGHT[light]),
             severity,
         ),
+        # Sharpening, after the noise reducer it would otherwise undo.
+        _at(EdgeEnhancement, "EdgeEnhancement", sharpening, severity),
     ]
     # Transmission, last: it acts on the finished picture. Left out entirely
     # at probability zero rather than constructed and never fired, because
@@ -270,7 +347,19 @@ def _stream(
     # documented setting for frames decoded from video and the only way to run
     # these pipelines on a machine without ffmpeg.
     if codec > 0.0:
-        stream.append(_at(VideoCodecArtifacts, "VideoCodecArtifacts", codec, severity))
+        stream.append(
+            _at(
+                VideoCodecArtifacts,
+                "VideoCodecArtifacts",
+                codec,
+                severity,
+                substream_scale_range=_SUBSTREAM_SCALE,
+                substream_probability=substream,
+                # At night the stream is on its budget: noise is detail to
+                # an encoder, and the same bits buy a coarser picture.
+                **({"bits_per_pixel_range": _NIGHT_BITS_PER_PIXEL[severity]} if night else {}),
+            )
+        )
     # What the link loses of the stream, after the camera has encoded it.
     # The same rule: it needs ffmpeg to construct, so at zero it is absent.
     if faults > 0.0:
@@ -802,6 +891,10 @@ def surveillance(
     webs: float = DEFAULT_WEBS,
     wdr: float = DEFAULT_WDR,
     denoise: float = DEFAULT_DENOISE,
+    motion: float = DEFAULT_MOTION,
+    sharpening: float = DEFAULT_SHARPENING,
+    substream: float = DEFAULT_SUBSTREAM,
+    mount_shift: float = DEFAULT_MOUNT_SHIFT,
     severity: int = DEFAULT_SEVERITY,
     weather_severity: int | None = None,
     ground_severity: int | None = None,
@@ -843,6 +936,25 @@ def surveillance(
             by day it is a quarter of this. A setting too, and at night
             the costliest stage of the camera's chain: 0 for cameras that
             have it off.
+        motion: probability that what moved in a night frame shows the
+            camera's timing: smeared by a slow shutter, trailed by the
+            noise reducer (at ``denoise``'s odds) or doubled by a WDR pair
+            (at ``wdr``'s). By day a fifth of this, behind a daylight
+            shutter. It acts on the vehicles and people of the scene's
+            labels, so it needs a provider that reads them and does
+            nothing without. 0 for cameras held to a fast shutter.
+        sharpening: probability of the processor's edge enhancement
+            showing as halos, in any light. 0 for a fleet set soft.
+        substream: the share of re-encoded frames that are a sub-stream's,
+            a third to six tenths of the size each way: 1 if your
+            analytics reads the sub-stream, 0 if the main one. Nothing
+            where ``codec`` is 0.
+        mount_shift: probability that the camera is found a few degrees
+            off its aim or its level, with masks, boxes and keypoints
+            carried. 0 by default: the aim is a property of a site, and a
+            frame re-aimed is read anew, which stored readings cannot
+            answer. Raise it to train one model for mounts that differ or
+            get knocked.
         shadows, flare: probability of hard cast shadows and of a sun
             flare, in the day frames that can have a sun: dry air, over a
             dry road or over lying snow.
@@ -887,14 +999,21 @@ def surveillance(
         >>> transform = surveillance(provider, codec=0.0)
         >>> augmented = transform(image=image)["image"]     # doctest: +SKIP
     """
-    tail = {
+    tail: dict[str, Any] = {
         "dirt": dirt,
         "occluders": occluders,
         "codec": codec,
         "faults": _fault_rate(faults, codec),
         "wdr": wdr,
         "denoise": denoise,
+        "motion": motion,
+        "sharpening": sharpening,
+        "substream": substream,
+        "depth_provider": depth_provider,
     }
+    # Where the camera points, before the frame is read or anything is laid
+    # out for its view.
+    aim = [_at(MountShift, "MountShift", mount_shift, severity)] if mount_shift > 0.0 else []
     shared: dict[str, Any] = {
         "severity": weather_severity,
         "droplet_severity": severity,
@@ -965,7 +1084,7 @@ def surveillance(
         p=1.0,
     )
     if not read_source:
-        return Compose([by_day])
+        return Compose([*aim, by_day])
     # A frame that is a night already is not lit again: it gets a night's
     # weather, in the light it has. One under a roof gets the camera alone.
     at_night = Sequential(
@@ -987,7 +1106,7 @@ def surveillance(
         ),
         p=1.0,
     )
-    return Compose([BySource(by_day, at_night, indoors, depth_provider)])
+    return Compose([*aim, BySource(by_day, at_night, indoors, depth_provider)])
 
 
 def surveillance_lite(
@@ -1001,6 +1120,9 @@ def surveillance_lite(
     flare: float = 0.05,
     wdr: float = DEFAULT_WDR,
     denoise: float = DEFAULT_DENOISE,
+    sharpening: float = DEFAULT_SHARPENING,
+    substream: float = DEFAULT_SUBSTREAM,
+    mount_shift: float = DEFAULT_MOUNT_SHIFT,
     severity: int = DEFAULT_SEVERITY,
 ) -> A.Compose:
     """Everything that does not need depth. **CPU only, no GPU required.**
@@ -1038,18 +1160,26 @@ def surveillance_lite(
             :func:`surveillance`. Both are settings of a camera, and the
             two stages of this pipeline that cost the most: 0 for cameras
             that have them off.
+        sharpening, substream, mount_shift: the processor's sharpening,
+            the share of re-encoded frames that are a sub-stream's, and
+            the camera off its aim, as for :func:`surveillance`. What
+            moved is not drawn here: nothing says what could have.
         severity: level 1-5, as for :func:`surveillance`.
     """
-    tail = {
+    tail: dict[str, Any] = {
         "dirt": dirt,
         "occluders": occluders,
         "codec": codec,
         "faults": _fault_rate(faults, codec),
         "wdr": wdr,
         "denoise": denoise,
+        "sharpening": sharpening,
+        "substream": substream,
     }
+    aim = [_at(MountShift, "MountShift", mount_shift, severity)] if mount_shift > 0.0 else []
     return Compose(
         [
+            *aim,
             OneOf(
                 [
                     Sequential(

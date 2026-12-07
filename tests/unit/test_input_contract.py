@@ -55,7 +55,10 @@ from surmentations.camera.analog import AnalogVideoArtifacts
 from surmentations.camera.codec import ffmpeg_path
 from surmentations.camera.demosaic import DemosaicArtifacts
 from surmentations.camera.ir_cut import IrCutFilterFault
+from surmentations.camera.motion import SubjectMotion
+from surmentations.camera.mount import MountShift
 from surmentations.camera.overlay import OnScreenOverlay
+from surmentations.camera.sharpening import EdgeEnhancement
 from surmentations.camera.vibration import CameraVibration
 from surmentations.depth.estimator import DepthEstimator
 from surmentations.depth.provider import SharedDepthProvider
@@ -66,6 +69,7 @@ from surmentations.lens.foliage import FoliageIntrusion
 from surmentations.lens.frost import FrostOnGlass
 from surmentations.lens.snow_cap import SnowOnHousing
 from surmentations.lens.tamper import LensTamper
+from surmentations.perception import SceneClass, SceneLabelEstimator
 from surmentations.scene import CastShadows
 
 
@@ -80,6 +84,19 @@ class _GroundPlane(DepthEstimator):
 
 
 _PROVIDER = SharedDepthProvider(_GroundPlane())
+
+
+class _OneVehicle(SceneLabelEstimator):
+    """Labels that call the saturated object of this file's scene a vehicle."""
+    def estimate(self, image: np.ndarray) -> np.ndarray:
+        """Road everywhere but the object's rows and columns."""
+        labels = np.full(image.shape[:2], int(SceneClass.ROAD), dtype=np.uint8)
+        labels[70:95, 40:100] = int(SceneClass.VEHICLE)
+        return labels
+
+
+# For the one transform that needs to be told what in the scene can move.
+_LABELLED = SharedDepthProvider(_GroundPlane(), labels=_OneVehicle())
 
 _needs_ffmpeg = pytest.mark.skipif(ffmpeg_path() is None, reason="needs the ffmpeg binary")
 
@@ -129,6 +146,15 @@ BUILDERS: dict[str, Callable[[], Any]] = {
     "ExposureTransient": lambda: ExposureTransient(p=1.0),
     "WdrToneMapping": lambda: WdrToneMapping(p=1.0),
     "TemporalDenoiseArtifacts": lambda: TemporalDenoiseArtifacts(p=1.0),
+    "EdgeEnhancement": lambda: EdgeEnhancement(p=1.0),
+    "MountShift": lambda: MountShift(p=1.0),
+    # Its one vehicle moving, behind a slow shutter.
+    "SubjectMotion": lambda: SubjectMotion(
+        depth_provider=_LABELLED,
+        p=1.0,
+        moving_share_range=(1.0, 1.0),
+        exposure_time_range_s=(0.05, 0.08),
+    ),
     "VideoCodecArtifacts": lambda: VideoCodecArtifacts(p=1.0),
     "TransmissionFaults": lambda: TransmissionFaults(p=1.0),
 }
@@ -138,9 +164,10 @@ ALL = [
     else name
     for name in BUILDERS
 ]
-# Every effect that models light. `RollingShutter` only moves pixels, so it is
-# indifferent to what they hold and is held to a wider contract below.
-RGB_ONLY = [param for param in ALL if param != "RollingShutter"]
+# Every effect that models light. `RollingShutter` and `MountShift` only move
+# pixels, so they are indifferent to what they hold and are held to a wider
+# contract below.
+RGB_ONLY = [param for param in ALL if param not in ("RollingShutter", "MountShift")]
 
 
 def _scene() -> np.ndarray:
@@ -252,10 +279,15 @@ def test_rolling_shutter_accepts_whatever_can_be_resampled(
 ) -> None:
     """Greyscale is an infrared camera's native output, and a shear is as
     meaningful on it as on colour. The single-channel case used to come back
-    as ``(H, W)``: OpenCV drops a trailing axis of one."""
+    as ``(H, W)``: OpenCV drops a trailing axis of one. The same of a camera
+    re-aimed."""
     image = variant(_scene())
-    transform = RollingShutter(p=1.0, pan_shift_range_px=(15.0, 15.0))
-    transform.set_random_seed(0)
-    out = transform(image=image)["image"]
-    assert out.shape == image.shape and out.dtype == image.dtype
+    for transform in (
+        RollingShutter(p=1.0, pan_shift_range_px=(15.0, 15.0)),
+        MountShift(p=1.0, tilt_range_deg=(5.0, 5.0)),
+    ):
+        transform.set_random_seed(0)
+        out = transform(image=image)["image"]
+        assert out.shape == image.shape and out.dtype == image.dtype
+        assert not np.array_equal(out, image)
     assert not np.array_equal(out, image)

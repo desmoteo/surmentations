@@ -27,9 +27,11 @@ edge in the luminance.
 Averaging across frames leaves comet trails behind anything that moved, and
 the length of a trail is set by how far the object travelled between frames —
 information a single image does not contain. Approximating it by smearing
-high-gradient regions would be inventing motion that is not in the data. What
-a clip-level API would add is exactly this: a per-frame displacement, from
-which the trail follows.
+high-gradient regions would be inventing motion that is not in the data.
+:class:`~surmentations.camera.motion.SubjectMotion` is where it is done:
+it is told by the scene's labels what could have moved, draws a motion for
+each such thing, and runs the recursive filter over the frames that motion
+implies. This transform is the half that needs none of that.
 """
 
 from __future__ import annotations

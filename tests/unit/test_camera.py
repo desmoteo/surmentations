@@ -7,6 +7,7 @@ JPEG — since that distinction is the whole reason the transform exists.
 
 from __future__ import annotations
 
+import cv2
 import numpy as np
 import pytest
 
@@ -19,6 +20,7 @@ from surmentations.camera import (
     VideoCodecArtifacts,
     WdrToneMapping,
 )
+from surmentations.camera import codec as codec_module
 from surmentations.camera.codec import MACROBLOCK_PX, ffmpeg_path
 from surmentations.camera.flicker import flicker_modulation_depth
 from surmentations.camera.night_ir import near_infrared_reflectance
@@ -362,6 +364,108 @@ def test_codec_damage_increases_with_crf(scene: np.ndarray, codec: str) -> None:
         damage.append(float(np.abs(out - scene.astype(np.float32)).mean()))
 
     assert damage[0] < damage[1] < damage[2], damage
+
+
+def _street(size: int = 192) -> np.ndarray:
+    """A frame with flat areas, edges and some texture, as a scene has."""
+    rng = np.random.default_rng(3)
+    frame = np.full((size, size, 3), 90, dtype=np.float32)
+    frame[: size // 3] = (150, 170, 200)
+    frame[size // 2 :, size // 4 : size // 2] = (40, 40, 45)
+    frame += cv2.GaussianBlur(rng.normal(0.0, 12.0, frame.shape).astype(np.float32), (0, 0), 3.0)
+    return np.clip(frame, 0, 255).astype(np.uint8)
+
+
+@requires_ffmpeg
+@pytest.mark.parametrize("encoder", ["libx264", "libx265"])
+def test_a_bit_budget_is_met_at_the_finest_quantiser_that_fits(encoder: str) -> None:
+    """Rate control spends what it is given and no more: the frame fits the
+    budget at the quality found, and does not at one step finer. A search
+    that stopped a step short on either side would be a quality dial with a
+    different name."""
+    frame = _street()
+    for bits_per_pixel in (0.08, 0.3, 1.0):
+        budget = bits_per_pixel * frame.shape[0] * frame.shape[1]
+        crf = codec_module.crf_for_budget(frame, encoder, budget)
+        assert crf is not None and 0 < crf < 51
+        assert codec_module.frame_bits(frame, encoder, crf) <= budget
+        assert codec_module.frame_bits(frame, encoder, crf - 1) > budget
+
+
+@requires_ffmpeg
+def test_noise_starves_a_fixed_budget() -> None:
+    """Noise is detail nothing predicts, so a noisy frame costs more at any
+    quality and the same budget leaves it a coarser quantiser. With a fixed
+    quality instead the noisy frame would simply be sent in more bits, which
+    is not what a camera on a fixed bitrate does."""
+    clean = _street()
+    rng = np.random.default_rng(0)
+    noisy = np.clip(clean + rng.normal(0.0, 14.0, clean.shape), 0, 255).astype(np.uint8)
+    budget = 0.3 * clean.shape[0] * clean.shape[1]
+    fine = codec_module.crf_for_budget(clean, "libx264", budget)
+    coarse = codec_module.crf_for_budget(noisy, "libx264", budget)
+    assert coarse >= fine + 6, (fine, coarse)
+
+    # And through the transform: on the budget the noisy frame is the frame
+    # coded at the coarser quantiser, not at the clean frame's.
+    def coded(**kwargs: object) -> np.ndarray:
+        t = VideoCodecArtifacts(p=1.0, stale_block_probability=0.0, **kwargs)
+        t.set_random_seed(0)
+        return t(image=noisy)["image"]
+
+    on_budget = coded(bits_per_pixel_range=(0.3, 0.3))
+    assert np.array_equal(on_budget, coded(crf_range=(coarse, coarse)))
+    assert not np.array_equal(on_budget, coded(crf_range=(fine, fine)))
+
+
+@requires_ffmpeg
+def test_a_frames_cost_is_its_slices_and_not_the_encoders_notes() -> None:
+    """x264 writes its settings, several hundred bytes, into a stream's first
+    packet. Counted, that would be most of the cost of a small frame at a low
+    quality and none of what a running stream pays per picture."""
+    frame = np.full((64, 64, 3), 120, dtype=np.uint8)
+    stream = codec_module._binary_stream(frame, "libx264", 40)
+    assert stream is not None
+    bits = codec_module.picture_bits(stream, "libx264")
+    assert 0 < bits < 8 * len(stream) - 8 * 300
+
+
+@requires_ffmpeg
+def test_a_sub_stream_loses_what_the_scaler_dropped() -> None:
+    """A sub-stream is reduced before it is encoded, so detail a pixel wide is
+    gone from it at any quality, while the frame comes back at its own size.
+    Lines two pixels apart survive the main stream at the same quality."""
+    frame = np.full((128, 128, 3), 60, dtype=np.uint8)
+    frame[:, ::2] = 200
+
+    def contrast(scale: float) -> float:
+        t = VideoCodecArtifacts(
+            p=1.0, crf_range=(12, 12), stale_block_probability=0.0,
+            substream_scale_range=(scale, scale),
+        )
+        t.set_random_seed(0)
+        out = t(image=frame)["image"]
+        assert out.shape == frame.shape and out.dtype == frame.dtype
+        columns = out[32:96, 32:96, 1].astype(np.float32).mean(axis=0)
+        return float(np.abs(np.diff(columns)).mean())
+
+    assert contrast(1.0) > 60.0
+    assert contrast(0.5) < 6.0
+
+
+def test_the_codecs_new_draws_come_after_its_old_ones() -> None:
+    """A budget and a sub-stream are drawn last, so a pipeline that asks for
+    neither draws the quality and the stale blocks it always did."""
+    drawn = []
+    for kwargs in ({}, {"bits_per_pixel_range": (0.05, 0.5), "substream_scale_range": (0.3, 1.0)}):
+        t = VideoCodecArtifacts(p=1.0, **kwargs)
+        t.set_random_seed(4)
+        drawn.append(t.get_params_dependent_on_data({"shape": (64, 64, 3)}, {}))
+    plain, asked = drawn
+    for key in ("crf", "stale_delta", "stale_fraction", "block_seed"):
+        assert plain[key] == asked[key]
+    assert plain["bits_per_pixel"] is None and plain["substream_scale"] == 1.0
+    assert 0.05 <= asked["bits_per_pixel"] <= 0.5 and 0.3 <= asked["substream_scale"] <= 1.0
 
 
 @requires_ffmpeg

@@ -53,7 +53,9 @@ from surmentations.camera import (
 from surmentations.camera.analog import AnalogVideoArtifacts
 from surmentations.camera.demosaic import DemosaicArtifacts
 from surmentations.camera.ir_cut import IrCutFilterFault
+from surmentations.camera.mount import MountShift
 from surmentations.camera.overlay import OnScreenOverlay
+from surmentations.camera.sharpening import EdgeEnhancement
 from surmentations.camera.vibration import CameraVibration
 from surmentations.depth.estimator import DepthEstimator
 from surmentations.depth.provider import SharedDepthProvider
@@ -155,6 +157,11 @@ BUILDERS: dict[str, Callable[[dict], object]] = {
     "ExposureTransient": lambda k: ExposureTransient(p=1.0, **k),
     "WdrToneMapping": lambda k: WdrToneMapping(p=1.0, **k),
     "TemporalDenoiseArtifacts": lambda k: TemporalDenoiseArtifacts(p=1.0, **k),
+    "EdgeEnhancement": lambda k: EdgeEnhancement(p=1.0, **k),
+    "MountShift": lambda k: MountShift(p=1.0, **k),
+    # SubjectMotion is absent on purpose: it acts only on what the scene's
+    # labels say can move, and this file's provider has none. Its ladder is
+    # in test_motion.py.
     "RandomFog": lambda k: RandomFog(depth_provider=_provider(), p=1.0, **k),
     # SourceGlare is absent on purpose: it acts only on lights in the frame,
     # and this photograph has none. Its ladder is in test_night_lights.py.

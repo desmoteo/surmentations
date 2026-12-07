@@ -19,11 +19,12 @@ def _scene(height: int = 240, width: int = 320) -> np.ndarray:
 
 
 def _overlay(**settings: object) -> OnScreenOverlay:
-    """Text always, no masks, unless changed."""
+    """Text always, no masks and no zones, unless changed."""
     arguments: dict[str, object] = {
         "timestamp_probability": 1.0,
         "label_probability": 1.0,
         "privacy_mask_count_range": (0, 0),
+        "analytics_zone_probability": 0.0,
         **settings,
     }
     return OnScreenOverlay(p=1.0, **arguments)
@@ -168,3 +169,65 @@ def test_nothing_to_draw_changes_nothing() -> None:
     overlay = _overlay(timestamp_probability=0.0, label_probability=0.0)
     overlay.set_random_seed(0)
     assert np.array_equal(overlay(image=image)["image"], image)
+
+
+def test_analytics_zones_are_thin_outlines_in_one_colour_each() -> None:
+    """A zone is the outline of what an analytics watches: a few pixels wide,
+    one saturated colour, with the scene untouched inside it. Filled, it
+    would be a privacy mask; soft-edged, it would not be an overlay."""
+    image = np.full((480, 640, 3), 120, dtype=np.uint8)
+    seen = 0
+    for seed in range(8):
+        overlay = _overlay(
+            timestamp_probability=0.0,
+            label_probability=0.0,
+            analytics_zone_probability=1.0,
+            analytics_zone_count_range=(1, 1),
+        )
+        overlay.set_random_seed(seed)
+        params = overlay.get_params_dependent_on_data({"shape": image.shape}, {})
+        (points, colour, thickness, closed), = params["zones"]
+        assert len(points) == (4 if closed else 2)
+        out = overlay.apply(image, **params)
+        drawn = (out != image).any(axis=2)
+        if not drawn.any():
+            continue  # A zone can fall off the frame's edge.
+        seen += 1
+        # One colour, and nothing between it and the picture.
+        colours = np.unique(out[drawn].reshape(-1, 3), axis=0)
+        assert len(colours) == 1
+        assert np.array_equal(colours[0], np.rint(np.array(colour) * 255.0).astype(np.uint8))
+        assert int(colours[0].max()) - int(colours[0].min()) > 150
+        # Thin: a small share of the box it spans.
+        rows, columns = np.nonzero(drawn)
+        span = (np.ptp(rows) + 1) * (np.ptp(columns) + 1)
+        if closed:
+            assert drawn.sum() < 0.35 * span
+        assert thickness <= 3
+    assert seen >= 6
+
+
+def test_zones_are_drawn_after_everything_older_and_move_no_box() -> None:
+    """Asking for zones re-rolls neither the text nor the masks, and an
+    outline hides nothing a box is for."""
+    drawn = []
+    for probability in (0.0, 1.0):
+        overlay = OnScreenOverlay(p=1.0, analytics_zone_probability=probability)
+        overlay.set_random_seed(5)
+        drawn.append(overlay.get_params_dependent_on_data({"shape": (240, 320, 3)}, {}))
+    without, with_zones = drawn
+    assert without.pop("zones") == [] and len(with_zones.pop("zones")) >= 1
+    assert without == with_zones
+
+    pipeline = A.Compose(
+        [
+            _overlay(
+                analytics_zone_probability=1.0, analytics_zone_count_range=(3, 3)
+            )
+        ],
+        bbox_params=A.BboxParams(format="pascal_voc", label_fields=["labels"]),
+        seed=1,
+    )
+    boxes = [(40.0, 60.0, 120.0, 200.0), (200.0, 100.0, 300.0, 220.0)]
+    out = pipeline(image=_scene(), bboxes=boxes, labels=[0, 1])
+    assert np.allclose(np.array(out["bboxes"]), np.array(boxes), atol=1e-3)

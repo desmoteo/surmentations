@@ -71,7 +71,10 @@ from surmentations.camera.analog import AnalogVideoArtifacts  # noqa: E402
 from surmentations.camera.codec import ffmpeg_path  # noqa: E402
 from surmentations.camera.demosaic import DemosaicArtifacts  # noqa: E402
 from surmentations.camera.ir_cut import IrCutFilterFault  # noqa: E402
+from surmentations.camera.motion import SubjectMotion  # noqa: E402
+from surmentations.camera.mount import MountShift  # noqa: E402
 from surmentations.camera.overlay import OnScreenOverlay  # noqa: E402
+from surmentations.camera.sharpening import EdgeEnhancement  # noqa: E402
 from surmentations.camera.vibration import CameraVibration  # noqa: E402
 from surmentations.depth import (  # noqa: E402
     DepthAnythingV2Estimator,
@@ -91,6 +94,7 @@ from surmentations.lens.foliage import FoliageIntrusion  # noqa: E402
 from surmentations.lens.frost import FrostOnGlass  # noqa: E402
 from surmentations.lens.snow_cap import SnowOnHousing  # noqa: E402
 from surmentations.lens.tamper import LensTamper  # noqa: E402
+from surmentations.perception import SceneClass, SceneLabelEstimator  # noqa: E402
 from surmentations.scene import CastShadows  # noqa: E402
 
 DEPTH_FREE = (
@@ -121,10 +125,45 @@ DEPTH_FREE = (
     "analog_video_artifacts",
     "camera_vibration",
     "on_screen_overlay",
+    "edge_enhancement",
+    "mount_shift",
 )
 DEPTH_CONDITIONED = (
     "fog", "rain", "snow", "night_ir", "cast_shadows", "ground_fog", "local_plumes", "heat_shimmer",
+    "subject_motion",
 )  # fmt: skip
+
+# What `SubjectMotion` is timed on: six vehicles and four people, each as the
+# centre and the size of an ellipse in fractions of the frame. Its cost is
+# what moves, and a provider with no labels gives it nothing to move.
+_PAINTED_MOVERS = (
+    (SceneClass.VEHICLE, 0.22, 0.86, 0.26, 0.20),
+    (SceneClass.VEHICLE, 0.62, 0.82, 0.20, 0.16),
+    (SceneClass.VEHICLE, 0.42, 0.66, 0.12, 0.09),
+    (SceneClass.VEHICLE, 0.78, 0.64, 0.10, 0.08),
+    (SceneClass.VEHICLE, 0.52, 0.55, 0.06, 0.045),
+    (SceneClass.VEHICLE, 0.30, 0.52, 0.05, 0.035),
+    (SceneClass.PERSON, 0.90, 0.80, 0.035, 0.14),
+    (SceneClass.PERSON, 0.08, 0.66, 0.025, 0.10),
+    (SceneClass.PERSON, 0.68, 0.52, 0.015, 0.06),
+    (SceneClass.PERSON, 0.16, 0.50, 0.012, 0.05),
+)
+
+
+class PaintedMovers(SceneLabelEstimator):
+    """Labels of a road with a fixed set of vehicles and people on it, for any frame."""
+
+    def estimate(self, image: np.ndarray) -> np.ndarray:
+        """Road, with each of ``_PAINTED_MOVERS`` an ellipse of its class."""
+        height, width = image.shape[:2]
+        rows, columns = np.mgrid[0:height, 0:width]
+        labels = np.full((height, width), int(SceneClass.ROAD), dtype=np.uint8)
+        for kind, centre_x, centre_y, across, down in _PAINTED_MOVERS:
+            inside = ((columns / width - centre_x) / (across / 2)) ** 2 + (
+                (rows / height - centre_y) / (down / 2)
+            ) ** 2 <= 1.0
+            labels[inside] = int(kind)
+        return labels
 
 
 @dataclass
@@ -181,6 +220,8 @@ def build_transforms(depth_provider: SharedDepthProvider | None) -> dict[str, ob
         "frost_on_glass": FrostOnGlass(p=1.0),
         "ir_dome_glare": IrDomeGlare(p=1.0),
         "night_insects": NightInsects(p=1.0),
+        "edge_enhancement": EdgeEnhancement(p=1.0),
+        "mount_shift": MountShift(p=1.0),
     }
     # Two ffmpeg subprocesses per call, so it is both the slowest transform
     # here and the one whose cost is least about this library.
@@ -200,6 +241,17 @@ def build_transforms(depth_provider: SharedDepthProvider | None) -> dict[str, ob
             # Over a long view, where it has work to do: across these scenes' own
             # fifty metres it returns the frame untouched.
             "heat_shimmer": HeatShimmer(depth_provider=depth_provider, p=1.0, depth_scale=3000.0),
+            # Every painted mover moving, with a provider of its own over the
+            # same estimator that says where they are.
+            "subject_motion": SubjectMotion(
+                depth_provider=SharedDepthProvider(
+                    depth_provider._estimator,
+                    depth_range_m=depth_provider.depth_range_m,
+                    labels=PaintedMovers(),
+                ),
+                p=1.0,
+                moving_share_range=(1.0, 1.0),
+            ),
         }
     return transforms
 

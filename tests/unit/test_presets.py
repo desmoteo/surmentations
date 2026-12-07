@@ -31,7 +31,10 @@ from surmentations.camera.analog import AnalogVideoArtifacts
 from surmentations.camera.codec import ffmpeg_path
 from surmentations.camera.demosaic import DemosaicArtifacts
 from surmentations.camera.ir_cut import IrCutFilterFault
+from surmentations.camera.motion import SubjectMotion
+from surmentations.camera.mount import MountShift
 from surmentations.camera.overlay import OnScreenOverlay
+from surmentations.camera.sharpening import EdgeEnhancement
 from surmentations.camera.vibration import CameraVibration
 from surmentations.depth.estimator import DepthEstimator
 from surmentations.depth.provider import SharedDepthProvider
@@ -75,8 +78,13 @@ _DEPTH_FREE = {
     "ExposureTransient": ExposureTransient,
     "WdrToneMapping": WdrToneMapping,
     "TemporalDenoiseArtifacts": TemporalDenoiseArtifacts,
+    "EdgeEnhancement": EdgeEnhancement,
+    "MountShift": MountShift,
 }
 _DEPTH_CONDITIONED = {
+    # With no labels on this file's provider it has nothing to move, and
+    # says so by leaving the frame alone: its preset is checked all the same.
+    "SubjectMotion": SubjectMotion,
     "RandomFog": RandomFog,
     "NightFog": NightFog,
     "RandomRain": RandomRain,
