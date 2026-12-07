@@ -145,7 +145,10 @@ def test_no_shift_is_the_frame_itself_and_any_channels_will_do() -> None:
     grey = image[..., :1]
     out = _shift(tilt=5.0)(image=grey)["image"]
     assert out.shape == grey.shape and not np.array_equal(out, grey)
-    assert np.array_equal(out[..., 0], _shift(tilt=5.0)(image=image)["image"][..., 0])
+    # To a code value: the resampling of one channel and of three round
+    # their sums in different orders on some processors (arm64 does).
+    as_rgb = _shift(tilt=5.0)(image=image)["image"][..., 0]
+    assert np.abs(out[..., 0].astype(int) - as_rgb.astype(int)).max() <= 1
 
 
 def test_the_scenes_field_of_view_is_drawn_from_the_range() -> None:
